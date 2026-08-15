@@ -1,0 +1,333 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Rohan Fabrics - Bulk Stock-In</title>
+  <style>
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Arial, sans-serif;
+      background: #f2ede7;
+      color: #2b2118;
+    }
+    header {
+      background: #6b3f2a;
+      color: #fff;
+      padding: 14px 16px;
+      font-size: 18px;
+      font-weight: 600;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 12px;
+      flex-wrap: wrap;
+    }
+    header small {
+      display: block;
+      font-weight: 400;
+      font-size: 12px;
+      opacity: 0.85;
+      margin-top: 2px;
+    }
+    nav a {
+      color: #fff;
+      text-decoration: none;
+      font-size: 13px;
+      font-weight: 500;
+      border: 1px solid rgba(255,255,255,0.6);
+      padding: 6px 12px;
+      border-radius: 14px;
+    }
+    nav a:hover { background: rgba(255,255,255,0.15); }
+    main {
+      max-width: 900px;
+      margin: 0 auto;
+      padding: 20px 16px 60px;
+    }
+    section {
+      background: #fff;
+      border: 1px solid #e3d9cd;
+      border-radius: 10px;
+      padding: 16px;
+      margin-bottom: 20px;
+    }
+    section h2 {
+      margin: 0 0 12px;
+      font-size: 15px;
+    }
+    table#rows-table {
+      width: 100%;
+      border-collapse: collapse;
+    }
+    table#rows-table th {
+      text-align: left;
+      font-size: 12px;
+      color: #7a6a58;
+      font-weight: 600;
+      padding: 4px 6px;
+    }
+    table#rows-table td {
+      padding: 4px 6px;
+    }
+    input[type="text"], input[type="number"], select {
+      width: 100%;
+      padding: 8px 10px;
+      border-radius: 6px;
+      border: 1px solid #d6c9b8;
+      font-size: 14px;
+      outline: none;
+    }
+    .row-actions { text-align: center; }
+    button {
+      padding: 8px 16px;
+      border-radius: 20px;
+      border: none;
+      background: #6b3f2a;
+      color: #fff;
+      font-size: 14px;
+      cursor: pointer;
+    }
+    button.secondary {
+      background: #efe6d8;
+      color: #6b3f2a;
+    }
+    button.remove-row {
+      background: #fdece4;
+      color: #b3401f;
+      padding: 6px 10px;
+      font-size: 13px;
+    }
+    button:disabled { opacity: 0.6; cursor: default; }
+    .toolbar {
+      display: flex;
+      gap: 10px;
+      margin-top: 12px;
+    }
+    .csv-hint {
+      font-size: 12px;
+      color: #7a6a58;
+      margin-top: 8px;
+    }
+    #results {
+      margin-top: 8px;
+    }
+    .result-row {
+      padding: 8px 10px;
+      border-radius: 8px;
+      font-size: 13px;
+      margin-bottom: 6px;
+      border: 1px solid transparent;
+    }
+    .result-row.applied {
+      background: #d9f2d0;
+      border-color: #a8d69a;
+    }
+    .result-row.rejected {
+      background: #fdece4;
+      border-color: #d98c6b;
+    }
+    .summary-line {
+      font-weight: 600;
+      margin-bottom: 8px;
+      font-size: 14px;
+    }
+    .error-banner {
+      background: #fdece4;
+      border: 1px solid #d98c6b;
+      color: #7a3b1e;
+      padding: 12px 14px;
+      border-radius: 8px;
+      margin-bottom: 12px;
+      font-size: 14px;
+    }
+  </style>
+</head>
+<body>
+  <header>
+    <div>
+      Rohan Fabrics - Bulk Stock-In
+      <small>Record a new invoice's rolls in one batch</small>
+    </div>
+    <nav>
+      <a href="/">Chat</a>
+      <a href="/dashboard">Dashboard</a>
+    </nav>
+  </header>
+  <main>
+    <section>
+      <h2>Enter rows manually</h2>
+      <form id="rows-form" autocomplete="off">
+        <table id="rows-table">
+          <thead>
+            <tr>
+              <th style="width: 28%">Product</th>
+              <th style="width: 22%">Colour</th>
+              <th style="width: 15%">Quantity</th>
+              <th style="width: 20%">Shop</th>
+              <th style="width: 15%"></th>
+            </tr>
+          </thead>
+          <tbody id="rows-body"></tbody>
+        </table>
+        <div class="toolbar">
+          <button type="button" id="add-row" class="secondary">+ Add row</button>
+          <button type="submit" id="submit-rows">Submit batch</button>
+        </div>
+      </form>
+    </section>
+
+    <section>
+      <h2>Or upload a CSV</h2>
+      <form id="csv-form" autocomplete="off">
+        <input type="file" name="csv_file" id="csv-file" accept=".csv,text/csv">
+        <div class="csv-hint">Header row must be exactly: <code>product,colour,quantity,shop</code></div>
+        <div class="csv-hint">Shop column accepts <code>Shop A</code> / <code>Shop B</code> (case and surrounding spaces don't matter, e.g. "shop a" works too).</div>
+        <div class="toolbar">
+          <button type="submit" id="submit-csv">Upload CSV</button>
+        </div>
+      </form>
+    </section>
+
+    <section>
+      <h2>Results</h2>
+      <div id="results">
+        <div class="csv-hint">Submit a batch above to see per-row results here.</div>
+      </div>
+    </section>
+  </main>
+
+  <script>
+    const rowsBody = document.getElementById("rows-body");
+    const addRowBtn = document.getElementById("add-row");
+    const rowsForm = document.getElementById("rows-form");
+    const csvForm = document.getElementById("csv-form");
+    const resultsEl = document.getElementById("results");
+
+    function makeRow() {
+      const tr = document.createElement("tr");
+      tr.innerHTML = `
+        <td><input type="text" class="f-product" placeholder="e.g. Velvet"></td>
+        <td><input type="text" class="f-colour" placeholder="e.g. Navy"></td>
+        <td><input type="number" class="f-quantity" min="0" step="any" placeholder="qty"></td>
+        <td>
+          <select class="f-shop">
+            <option value="Shop A">Shop A</option>
+            <option value="Shop B">Shop B</option>
+          </select>
+        </td>
+        <td class="row-actions"><button type="button" class="remove-row">Remove</button></td>
+      `;
+      tr.querySelector(".remove-row").addEventListener("click", () => {
+        if (rowsBody.children.length > 1) {
+          tr.remove();
+        }
+      });
+      return tr;
+    }
+
+    function addRow() {
+      rowsBody.appendChild(makeRow());
+    }
+
+    addRowBtn.addEventListener("click", addRow);
+
+    // Start with 3 blank rows.
+    for (let i = 0; i < 3; i++) addRow();
+
+    function resetFormsAfterSuccess() {
+      // Ready-for-the-next-invoice state: clear the rows form back to its
+      // initial 3-blank-row state and clear the CSV file input, so an
+      // accidental double-click/repeat Submit can't resubmit and re-apply
+      // the same batch (double-incrementing stock).
+      rowsBody.innerHTML = "";
+      for (let i = 0; i < 3; i++) addRow();
+      const csvFileInput = document.getElementById("csv-file");
+      csvForm.reset();
+      csvFileInput.value = "";
+    }
+
+    function renderResults(payload) {
+      resultsEl.innerHTML = "";
+      if (!payload.ok && payload.error) {
+        const banner = document.createElement("div");
+        banner.className = "error-banner";
+        banner.textContent = payload.error;
+        resultsEl.appendChild(banner);
+        return;
+      }
+
+      const summary = document.createElement("div");
+      summary.className = "summary-line";
+      summary.textContent = `${payload.applied_count} applied, ${payload.rejected_count} rejected`;
+      resultsEl.appendChild(summary);
+
+      (payload.results || []).forEach((r) => {
+        const div = document.createElement("div");
+        div.className = "result-row " + (r.ok ? "applied" : "rejected");
+        const label = r.ok ? "Applied" : "Rejected";
+        const rowDesc = `${r.row.quantity || ""} x ${r.row.colour || ""} ${r.row.product || ""} @ ${r.row.shop || ""}`.trim();
+        div.textContent = `Row ${r.index}: ${label} - ${rowDesc} - ${r.message}`;
+        resultsEl.appendChild(div);
+      });
+    }
+
+    async function postBatch(body, isFormData) {
+      const submitButtons = [document.getElementById("submit-rows"), document.getElementById("submit-csv")];
+      submitButtons.forEach((b) => (b.disabled = true));
+      try {
+        const options = isFormData
+          ? { method: "POST", body }
+          : {
+              method: "POST",
+              headers: { "Content-Type": "application/json" },
+              body: JSON.stringify(body),
+            };
+        const response = await fetch("/api/stock-in", options);
+        const data = await response.json();
+        renderResults(data);
+        if (data && data.ok) {
+          resetFormsAfterSuccess();
+        }
+      } catch (err) {
+        resultsEl.innerHTML = "";
+        const banner = document.createElement("div");
+        banner.className = "error-banner";
+        banner.textContent = "Something went wrong submitting the batch. Please try again.";
+        resultsEl.appendChild(banner);
+      } finally {
+        submitButtons.forEach((b) => (b.disabled = false));
+      }
+    }
+
+    rowsForm.addEventListener("submit", (event) => {
+      event.preventDefault();
+      const rows = Array.from(rowsBody.querySelectorAll("tr")).map((tr) => ({
+        product: tr.querySelector(".f-product").value.trim(),
+        colour: tr.querySelector(".f-colour").value.trim(),
+        quantity: tr.querySelector(".f-quantity").value.trim(),
+        shop: tr.querySelector(".f-shop").value,
+      })).filter((r) => r.product || r.colour || r.quantity);
+
+      if (rows.length === 0) {
+        renderResults({ ok: false, error: "Add at least one row before submitting." });
+        return;
+      }
+      postBatch({ rows }, false);
+    });
+
+    csvForm.addEventListener("submit", (event) => {
+      event.preventDefault();
+      const fileInput = document.getElementById("csv-file");
+      if (!fileInput.files.length) {
+        renderResults({ ok: false, error: "Choose a CSV file first." });
+        return;
+      }
+      const formData = new FormData();
+      formData.append("csv_file", fileInput.files[0]);
+      postBatch(formData, true);
+    });
+  </script>
+</body>
+</html>

@@ -12,6 +12,7 @@ import os
 from dotenv import load_dotenv
 from flask import Flask, jsonify, render_template, request
 
+import bulk_entry
 import ledger
 import parser as msg_parser
 from sheets_client import GoogleSheetsStore, InMemoryStore
@@ -92,6 +93,96 @@ def message():
             }
         ), 200
     return jsonify({"reply": result.message, "ok": result.ok})
+
+
+@app.route("/dashboard")
+def dashboard():
+    """Full stock balance across every catalog item, with low-stock rows
+    flagged. Reuses store.get_all_stock() as-is - no stock-reading logic
+    duplicated here (per spec Boundaries). Deliberately does NOT call
+    store.list_low_stock(): on GoogleSheetsStore that method has a side
+    effect of clearing and rewriting the whole Reorder tab, which would turn
+    a plain page view into a live write on every load/refresh. The low-stock
+    set is computed here in-memory from the same stock rows the table
+    already renders, for the same visual flagging outcome with no extra
+    Sheets writes."""
+    try:
+        stock = store.get_all_stock()
+    except Exception:
+        app.logger.exception("Unexpected error loading /dashboard")
+        return render_template(
+            "dashboard.html",
+            store_error=True,
+            empty_catalog=False,
+            stock=[],
+            low_stock_keys=set(),
+            threshold=LOW_STOCK_THRESHOLD,
+        )
+
+    low_stock_keys = {
+        (row["product"], row["colour"])
+        for row in stock
+        if (row["Shop A"] + row["Shop B"]) < LOW_STOCK_THRESHOLD
+    }
+    stock_sorted = sorted(stock, key=lambda row: (row["product"], row["colour"]))
+    return render_template(
+        "dashboard.html",
+        store_error=False,
+        empty_catalog=not stock,
+        stock=stock_sorted,
+        low_stock_keys=low_stock_keys,
+        threshold=LOW_STOCK_THRESHOLD,
+    )
+
+
+@app.route("/stock-in")
+def stock_in():
+    return render_template("stock_in.html")
+
+
+@app.route("/api/stock-in", methods=["POST"])
+def api_stock_in():
+    """Accepts either a CSV file upload (field "csv_file") or a JSON body of
+    `{"rows": [...]}`, applies the batch via bulk_entry.apply_batch, and
+    returns a per-row applied/rejected summary. A malformed CSV is rejected
+    before any row is applied (bulk_entry.parse_csv never returns a partial
+    row list)."""
+    uploaded = request.files.get("csv_file")
+    if uploaded and uploaded.filename:
+        rows, error = bulk_entry.parse_csv(uploaded)
+        if error:
+            return jsonify({"ok": False, "error": error, "results": []}), 400
+    else:
+        payload = request.get_json(silent=True) or {}
+        rows = payload.get("rows") if isinstance(payload, dict) else None
+        if not isinstance(rows, list) or not rows:
+            return jsonify({"ok": False, "error": "No rows submitted.", "results": []}), 400
+
+    try:
+        results = bulk_entry.apply_batch(rows, store, threshold=LOW_STOCK_THRESHOLD)
+    except Exception:
+        app.logger.exception("Unexpected error handling /api/stock-in")
+        return jsonify(
+            {
+                "ok": False,
+                "error": "Sorry, something went wrong applying the batch. Please try again.",
+                "results": [],
+            }
+        ), 500
+
+    applied_count = sum(1 for r in results if r.ok)
+    rejected_count = len(results) - applied_count
+    return jsonify(
+        {
+            "ok": True,
+            "applied_count": applied_count,
+            "rejected_count": rejected_count,
+            "results": [
+                {"index": r.index, "ok": r.ok, "message": r.message, "row": r.row}
+                for r in results
+            ],
+        }
+    )
 
 
 if __name__ == "__main__":
