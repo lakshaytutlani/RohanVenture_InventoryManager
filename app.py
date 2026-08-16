@@ -21,6 +21,11 @@ load_dotenv()
 
 app = Flask(__name__)
 
+# Upper bound on the free-text variant field in /api/catalog/add, consistent
+# with bulk_entry.MAX_ROWS bounding CSV row counts - guards against
+# unbounded input rather than accepting arbitrarily long text.
+MAX_VARIANT_LENGTH = 200
+
 try:
     LOW_STOCK_THRESHOLD = int(
         os.environ.get("LOW_STOCK_THRESHOLD", ledger.DEFAULT_LOW_STOCK_THRESHOLD)
@@ -61,7 +66,7 @@ def _build_store():
     from seed_catalog import seed
 
     store = InMemoryStore()
-    seed(store)
+    seed(store)  # no-op bootstrap - catalog starts empty, add items via /catalog
     return store
 
 
@@ -117,14 +122,15 @@ def dashboard():
             stock=[],
             low_stock_keys=set(),
             threshold=LOW_STOCK_THRESHOLD,
+            shops=ledger.SHOPS,
         )
 
     low_stock_keys = {
-        (row["product"], row["colour"])
+        (row["product"], row["variant"])
         for row in stock
-        if (row["Shop A"] + row["Shop B"]) < LOW_STOCK_THRESHOLD
+        if sum(row[shop] for shop in ledger.SHOPS) < LOW_STOCK_THRESHOLD
     }
-    stock_sorted = sorted(stock, key=lambda row: (row["product"], row["colour"]))
+    stock_sorted = sorted(stock, key=lambda row: (row["product"], row["variant"]))
     return render_template(
         "dashboard.html",
         store_error=False,
@@ -132,12 +138,120 @@ def dashboard():
         stock=stock_sorted,
         low_stock_keys=low_stock_keys,
         threshold=LOW_STOCK_THRESHOLD,
+        shops=ledger.SHOPS,
     )
+
+
+@app.route("/catalog")
+def catalog():
+    """Catalog list + "Add Item" form. Catalog membership is whatever rows
+    exist in the store right now (per spec Boundaries: "Catalog/variant
+    validity read from the store at call time, never hardcoded") - there is
+    no pre-seeded list to fall back on."""
+    try:
+        items = store.get_all_stock()
+    except Exception:
+        app.logger.exception("Unexpected error loading /catalog")
+        return render_template(
+            "catalog.html",
+            store_error=True,
+            empty_catalog=False,
+            items=[],
+            products=ledger.PRODUCTS,
+            shops=ledger.SHOPS,
+        )
+
+    items_sorted = sorted(items, key=lambda row: (row["product"], row["variant"]))
+    return render_template(
+        "catalog.html",
+        store_error=False,
+        empty_catalog=not items,
+        items=items_sorted,
+        products=ledger.PRODUCTS,
+        shops=ledger.SHOPS,
+    )
+
+
+@app.route("/api/catalog/add", methods=["POST"])
+def api_catalog_add():
+    """Add one (product, variant) pair to the catalog at 0 stock across all
+    shops. `product` must be one of the 5 known names; `variant` is free
+    text (not all products have "colours" - e.g. BUS Print has "designs").
+    Duplicates ((product, variant) already exists) are rejected with no
+    change - this pass is add-only, per spec Boundaries: "Never: Renaming/
+    editing existing items"."""
+    payload = request.get_json(silent=True) or request.form
+    product = ""
+    variant = ""
+    if payload:
+        raw_product = payload.get("product") if hasattr(payload, "get") else None
+        raw_variant = payload.get("variant") if hasattr(payload, "get") else None
+        if isinstance(raw_product, str):
+            product = raw_product.strip()
+        if isinstance(raw_variant, str):
+            variant = raw_variant.strip()
+
+    # Case-insensitive product match, consistent with resolve_item() elsewhere
+    # in the app - normalize to the canonical stored casing before touching
+    # the store, so "phoenix 0.8" and "Phoenix 0.8" behave identically.
+    _product_lookup = {p.lower(): p for p in ledger.PRODUCTS}
+    canonical_product = _product_lookup.get(product.lower())
+    if canonical_product is None:
+        return jsonify(
+            {
+                "ok": False,
+                "error": f"Unknown product. Choose one of: {', '.join(ledger.PRODUCTS)}.",
+            }
+        ), 400
+    product = canonical_product
+
+    if not variant:
+        return jsonify({"ok": False, "error": "Variant is required."}), 400
+    if len(variant) > MAX_VARIANT_LENGTH:
+        return jsonify(
+            {
+                "ok": False,
+                "error": f"Variant text is too long (max {MAX_VARIANT_LENGTH} characters).",
+            }
+        ), 400
+
+    try:
+        created = store.seed_item(product, variant)
+    except Exception:
+        app.logger.exception("Unexpected error handling /api/catalog/add")
+        return jsonify(
+            {
+                "ok": False,
+                "error": "Sorry, something went wrong adding that item. Please try again.",
+            }
+        ), 500
+
+    if not created:
+        # Name the *existing* variant's actual stored casing in the message
+        # (duplicate detection itself is case-insensitive - see
+        # sheets_client.py's seed_item), rather than echoing back whatever
+        # casing the submitter just typed.
+        existing_variant = variant
+        try:
+            for item in store.get_all_stock():
+                if item["product"] == product and item["variant"].strip().lower() == variant.strip().lower():
+                    existing_variant = item["variant"]
+                    break
+        except Exception:
+            pass
+        return jsonify(
+            {
+                "ok": False,
+                "error": f'"{product} — {existing_variant}" already exists in the catalog.',
+            }
+        ), 400
+
+    return jsonify({"ok": True, "product": product, "variant": variant, "shops": ledger.SHOPS})
 
 
 @app.route("/stock-in")
 def stock_in():
-    return render_template("stock_in.html")
+    return render_template("stock_in.html", shops=ledger.SHOPS)
 
 
 @app.route("/api/stock-in", methods=["POST"])

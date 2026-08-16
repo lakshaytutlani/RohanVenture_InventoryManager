@@ -112,10 +112,11 @@
   <header>
     <div>
       Rohan Fabrics - Stock Dashboard
-      <small>Karol Bagh · full stock balance across Shop A / Shop B</small>
+      <small>Karol Bagh · full stock balance across {{ shops|join(' / ') }}</small>
     </div>
     <nav>
       <a href="/">Chat</a>
+      <a href="/catalog">Catalog</a>
       <a href="/stock-in">Bulk Stock-In</a>
     </nav>
   </header>
@@ -134,28 +135,31 @@
           <thead>
             <tr>
               <th>Product</th>
-              <th>Colour</th>
-              <th class="numeric">Shop A</th>
-              <th class="numeric">Shop B</th>
+              <th>Variant</th>
+              {% for shop in shops %}
+                <th class="numeric">{{ shop }}</th>
+              {% endfor %}
               <th class="numeric">Total</th>
             </tr>
           </thead>
           <tbody>
             {% for row in stock %}
-              {% set total = row["Shop A"] + row["Shop B"] %}
-              {% set is_low = (row["product"], row["colour"]) in low_stock_keys %}
+              {%- set total = namespace(value=0) -%}
+              {%- for shop in shops -%}{%- set total.value = total.value + row.get(shop, 0) -%}{%- endfor -%}
+              {% set is_low = (row["product"], row["variant"]) in low_stock_keys %}
               <tr class="{{ 'low-stock' if is_low else '' }}">
                 <td>{{ row["product"] }}</td>
-                <td>{{ row["colour"] }}</td>
-                <td class="numeric">{{ row["Shop A"] }}</td>
-                <td class="numeric">{{ row["Shop B"] }}</td>
-                <td class="numeric">{{ total }}</td>
+                <td>{{ row["variant"] }}</td>
+                {% for shop in shops %}
+                  <td class="numeric">{{ row.get(shop, 0) }}</td>
+                {% endfor %}
+                <td class="numeric">{{ total.value }}</td>
               </tr>
             {% endfor %}
           </tbody>
         </table>
       {% elif empty_catalog %}
-        <div class="empty">No catalog data found — has the catalog been seeded?</div>
+        <div class="empty">No catalog items yet - add one via the <a href="/catalog">Catalog</a> page.</div>
       {% else %}
         <div class="empty">No catalog items found.</div>
       {% endif %}

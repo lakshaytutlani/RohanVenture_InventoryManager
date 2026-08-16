@@ -21,6 +21,11 @@
       padding: 14px 16px;
       font-size: 18px;
       font-weight: 600;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 12px;
+      flex-wrap: wrap;
     }
     header small {
       display: block;
@@ -29,6 +34,16 @@
       opacity: 0.85;
       margin-top: 2px;
     }
+    nav a {
+      color: #fff;
+      text-decoration: none;
+      font-size: 13px;
+      font-weight: 500;
+      border: 1px solid rgba(255,255,255,0.6);
+      padding: 6px 12px;
+      border-radius: 14px;
+    }
+    nav a:hover { background: rgba(255,255,255,0.15); }
     #messages {
       flex: 1;
       overflow-y: auto;
@@ -95,11 +110,18 @@
 </head>
 <body>
   <header>
-    Rohan Fabrics - Stock Ledger
-    <small>Karol Bagh · pilot chat (not real WhatsApp yet)</small>
+    <div>
+      Rohan Fabrics - Stock Ledger
+      <small>Karol Bagh · pilot chat (not real WhatsApp yet)</small>
+    </div>
+    <nav>
+      <a href="/catalog">Catalog</a>
+      <a href="/dashboard">Dashboard</a>
+      <a href="/stock-in">Bulk Stock-In</a>
+    </nav>
   </header>
   <div class="hint">
-    Try: "sell 5m navy velvet, Shop A" &middot; "add 20m navy velvet, Shop B" &middot; "stock navy velvet"
+    Try: "sell 5m Royal Blue Phoenix 0.8, R1-KELTRON" &middot; "add 20m Royal Blue Phoenix 0.8, R2-ALAM" &middot; "stock Royal Blue Phoenix 0.8"
   </div>
   <div id="messages"></div>
   <form id="chat-form" autocomplete="off">

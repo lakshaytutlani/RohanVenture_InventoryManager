@@ -1,4 +1,4 @@
-"""Bulk stock-in: apply a batch of invoice rows (product, colour, quantity,
+"""Bulk stock-in: apply a batch of invoice rows (product, variant, quantity,
 shop) against the shared stock store.
 
 Transport-agnostic on purpose (same rule as ledger.py/parser.py per the spec's
@@ -23,12 +23,12 @@ from typing import Dict, List, Optional, Tuple
 from ledger import SHOPS, apply_command
 from parser import Command
 
-EXPECTED_HEADERS = ["product", "colour", "quantity", "shop"]
+EXPECTED_HEADERS = ["product", "variant", "quantity", "shop"]
 
 # Recognized row fields - anything else a client sends (JSON rows aren't
 # schema-validated) is stripped out before a row is ever echoed back, so
 # arbitrary extra client-supplied keys aren't reflected unbounded.
-ROW_FIELDS = ("product", "colour", "quantity", "shop")
+ROW_FIELDS = ("product", "variant", "quantity", "shop")
 
 # Upper bound on CSV data rows accepted in a single upload. Guards against an
 # accidentally-huge file (or a hostile one) being read fully into memory and
@@ -51,7 +51,7 @@ class RowResult:
 
 
 def _clean_row(row: Dict) -> Dict:
-    """Restrict a row to the recognized product/colour/quantity/shop fields
+    """Restrict a row to the recognized product/variant/quantity/shop fields
     before it's echoed back in a RowResult, so extra client-supplied keys
     (only possible via the unvalidated JSON `rows` path) are never reflected
     back unbounded."""
@@ -59,11 +59,11 @@ def _clean_row(row: Dict) -> Dict:
 
 
 def _normalize_shop(raw_shop) -> str:
-    """Trim whitespace and normalize casing so "shop a", "SHOP A", " Shop A "
-    all resolve to the canonical "Shop A" from ledger.SHOPS. Anything that
-    doesn't case-insensitively match a known shop is returned trimmed but
-    otherwise unchanged, so ledger.apply_command's own "valid shop" error
-    message still shows the (trimmed) value the submitter typed."""
+    """Trim whitespace and normalize casing so "r1-keltron", "R1-KELTRON",
+    " R1-Keltron " all resolve to the canonical shop code from ledger.SHOPS.
+    Anything that doesn't case-insensitively match a known shop is returned
+    trimmed but otherwise unchanged, so ledger.apply_command's own "valid
+    shop" error message still shows the (trimmed) value the submitter typed."""
     trimmed = str(raw_shop or "").strip()
     for shop in SHOPS:
         if trimmed.lower() == shop.lower():
@@ -98,7 +98,7 @@ def _coerce_quantity(raw) -> Tuple[Optional[float], Optional[str]]:
 
 def apply_batch(rows: List[Dict], store, threshold: float) -> List[RowResult]:
     """Apply a batch of stock-in rows against `store`. Each row is expected to
-    have "product", "colour", "quantity", "shop" keys (string values, e.g.
+    have "product", "variant", "quantity", "shop" keys (string values, e.g.
     straight from a form or parsed CSV). Never stops on a failing row -
     collects and returns a RowResult per row so the caller can show a per-row
     applied/rejected summary."""
@@ -112,7 +112,7 @@ def apply_batch(rows: List[Dict], store, threshold: float) -> List[RowResult]:
             results.append(
                 RowResult(
                     False,
-                    "Row must be an object with product/colour/quantity/shop fields.",
+                    "Row must be an object with product/variant/quantity/shop fields.",
                     {},
                     i,
                 )
@@ -122,12 +122,12 @@ def apply_batch(rows: List[Dict], store, threshold: float) -> List[RowResult]:
         clean_row = _clean_row(row)
 
         product = str(row.get("product") or "").strip()
-        colour = str(row.get("colour") or "").strip()
+        variant = str(row.get("variant") or "").strip()
         shop = _normalize_shop(row.get("shop"))
 
-        if not product or not colour:
+        if not product or not variant:
             results.append(
-                RowResult(False, "Product and colour are required.", clean_row, i)
+                RowResult(False, "Product and variant are required.", clean_row, i)
             )
             continue
 
@@ -136,7 +136,7 @@ def apply_batch(rows: List[Dict], store, threshold: float) -> List[RowResult]:
             results.append(RowResult(False, qty_error, clean_row, i))
             continue
 
-        item_text = f"{colour} {product}"
+        item_text = f"{product} {variant}"
         command = Command(type="add", item_text=item_text, shop=shop, quantity=quantity)
         result = apply_command(command, store, threshold=threshold)
         results.append(RowResult(result.ok, result.message, clean_row, i))
@@ -146,7 +146,7 @@ def apply_batch(rows: List[Dict], store, threshold: float) -> List[RowResult]:
 
 def parse_csv(file_storage) -> Tuple[Optional[List[Dict]], Optional[str]]:
     """Parse an uploaded CSV file (a Werkzeug FileStorage, or any object with
-    a `.read()` returning bytes/str) expecting `product,colour,quantity,shop`
+    a `.read()` returning bytes/str) expecting `product,variant,quantity,shop`
     headers. Returns (rows, error) - exactly one of which is None/empty. On
     any malformed input (missing/wrong headers, empty file, unreadable
     format, too many rows) returns (None, error) - never a partial row list,
@@ -193,7 +193,7 @@ def parse_csv(file_storage) -> Tuple[Optional[List[Dict]], Optional[str]]:
         rows.append(
             {
                 "product": (raw_row.get("product") or "").strip(),
-                "colour": (raw_row.get("colour") or "").strip(),
+                "variant": (raw_row.get("variant") or "").strip(),
                 "quantity": (raw_row.get("quantity") or "").strip(),
                 "shop": (raw_row.get("shop") or "").strip(),
             }

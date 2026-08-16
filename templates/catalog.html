@@ -1,0 +1,271 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Rohan Fabrics - Catalog</title>
+  <style>
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Arial, sans-serif;
+      background: #f2ede7;
+      color: #2b2118;
+    }
+    header {
+      background: #6b3f2a;
+      color: #fff;
+      padding: 14px 16px;
+      font-size: 18px;
+      font-weight: 600;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 12px;
+      flex-wrap: wrap;
+    }
+    header small {
+      display: block;
+      font-weight: 400;
+      font-size: 12px;
+      opacity: 0.85;
+      margin-top: 2px;
+    }
+    nav a {
+      color: #fff;
+      text-decoration: none;
+      font-size: 13px;
+      font-weight: 500;
+      border: 1px solid rgba(255,255,255,0.6);
+      padding: 6px 12px;
+      border-radius: 14px;
+    }
+    nav a:hover { background: rgba(255,255,255,0.15); }
+    main {
+      max-width: 960px;
+      margin: 0 auto;
+      padding: 20px 16px 40px;
+    }
+    section {
+      background: #fff;
+      border: 1px solid #e3d9cd;
+      border-radius: 10px;
+      padding: 16px;
+      margin-bottom: 20px;
+    }
+    section h2 {
+      margin: 0 0 12px;
+      font-size: 15px;
+    }
+    .error-banner {
+      background: #fdece4;
+      border: 1px solid #d98c6b;
+      color: #7a3b1e;
+      padding: 14px 16px;
+      border-radius: 10px;
+      margin-bottom: 16px;
+      font-size: 14px;
+    }
+    .field {
+      margin-bottom: 12px;
+    }
+    label {
+      display: block;
+      font-size: 12px;
+      font-weight: 600;
+      color: #7a6a58;
+      margin-bottom: 4px;
+    }
+    input[type="text"], select {
+      width: 100%;
+      padding: 10px 12px;
+      border-radius: 6px;
+      border: 1px solid #d6c9b8;
+      font-size: 14px;
+      outline: none;
+    }
+    button {
+      padding: 10px 20px;
+      border-radius: 20px;
+      border: none;
+      background: #6b3f2a;
+      color: #fff;
+      font-size: 14px;
+      cursor: pointer;
+    }
+    button:disabled { opacity: 0.6; cursor: default; }
+    .add-result {
+      margin-top: 10px;
+      padding: 10px 12px;
+      border-radius: 8px;
+      font-size: 13px;
+      border: 1px solid transparent;
+      display: none;
+    }
+    .add-result.ok {
+      display: block;
+      background: #d9f2d0;
+      border-color: #a8d69a;
+    }
+    .add-result.error {
+      display: block;
+      background: #fdece4;
+      border-color: #d98c6b;
+    }
+    table {
+      width: 100%;
+      border-collapse: collapse;
+    }
+    th, td {
+      text-align: left;
+      padding: 10px 12px;
+      border-bottom: 1px solid #f0e8dd;
+      font-size: 14px;
+    }
+    th {
+      background: #efe6d8;
+      font-weight: 600;
+    }
+    td.numeric { text-align: right; font-variant-numeric: tabular-nums; }
+    .summary {
+      font-size: 13px;
+      color: #7a6a58;
+      margin-bottom: 12px;
+    }
+    .empty {
+      padding: 24px;
+      text-align: center;
+      color: #7a6a58;
+    }
+  </style>
+</head>
+<body>
+  <header>
+    <div>
+      Rohan Fabrics - Catalog
+      <small>Add real items by hand as they come in</small>
+    </div>
+    <nav>
+      <a href="/">Chat</a>
+      <a href="/dashboard">Dashboard</a>
+      <a href="/stock-in">Bulk Stock-In</a>
+    </nav>
+  </header>
+  <main>
+    {% if store_error %}
+      <div class="error-banner">
+        Sorry, we couldn't reach the stock sheet just now. Nothing is shown below - please refresh in a moment.
+      </div>
+    {% else %}
+      <section>
+        <h2>Add item</h2>
+        <form id="add-form" autocomplete="off">
+          <div class="field">
+            <label for="product-select">Product</label>
+            <select id="product-select" name="product" required>
+              <option value="" selected disabled>Choose a product...</option>
+              {% for product in products %}
+                <option value="{{ product }}">{{ product }}</option>
+              {% endfor %}
+            </select>
+          </div>
+          <div class="field">
+            <label for="variant-input">Variant</label>
+            <input type="text" id="variant-input" name="variant" placeholder="e.g. Royal Blue">
+          </div>
+          <button type="submit" id="add-submit">Add item</button>
+          <div id="add-result" class="add-result"></div>
+        </form>
+      </section>
+
+      <section>
+        <h2>Current catalog</h2>
+        <div class="summary">{{ items|length }} item(s).</div>
+        {% if items %}
+          <table>
+            <thead>
+              <tr>
+                <th>Product</th>
+                <th>Variant</th>
+                {% for shop in shops %}
+                  <th class="numeric">{{ shop }}</th>
+                {% endfor %}
+                <th class="numeric">Total</th>
+              </tr>
+            </thead>
+            <tbody id="catalog-body">
+              {% for row in items %}
+                <tr>
+                  <td>{{ row["product"] }}</td>
+                  <td>{{ row["variant"] }}</td>
+                  {% for shop in shops %}
+                    <td class="numeric">{{ row.get(shop, 0) }}</td>
+                  {% endfor %}
+                  {%- set total = namespace(value=0) -%}
+                  {%- for shop in shops -%}{%- set total.value = total.value + row.get(shop, 0) -%}{%- endfor -%}
+                  <td class="numeric">{{ total.value }}</td>
+                </tr>
+              {% endfor %}
+            </tbody>
+          </table>
+        {% elif empty_catalog %}
+          <div class="empty">No catalog items yet - add the first one above.</div>
+        {% else %}
+          <div class="empty">No catalog items found.</div>
+        {% endif %}
+      </section>
+    {% endif %}
+  </main>
+
+  <script>
+    const addForm = document.getElementById("add-form");
+    const addResult = document.getElementById("add-result");
+    const addSubmit = document.getElementById("add-submit");
+
+    addForm.addEventListener("submit", async (event) => {
+      event.preventDefault();
+      const product = document.getElementById("product-select").value;
+      const variant = document.getElementById("variant-input").value.trim();
+
+      addResult.className = "add-result";
+      addResult.textContent = "";
+
+      if (!product) {
+        addResult.className = "add-result error";
+        addResult.textContent = "Please choose a product.";
+        return;
+      }
+
+      if (!variant) {
+        addResult.className = "add-result error";
+        addResult.textContent = "Variant is required.";
+        return;
+      }
+
+      addSubmit.disabled = true;
+      try {
+        const response = await fetch("/api/catalog/add", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ product, variant }),
+        });
+        const data = await response.json();
+        if (data.ok) {
+          addResult.className = "add-result ok";
+          addResult.textContent = `Added "${data.product} — ${data.variant}" at 0 stock across all shops.`;
+          document.getElementById("variant-input").value = "";
+          setTimeout(() => window.location.reload(), 700);
+        } else {
+          addResult.className = "add-result error";
+          addResult.textContent = data.error || "Could not add that item.";
+        }
+      } catch (err) {
+        addResult.className = "add-result error";
+        addResult.textContent = "Something went wrong submitting that. Please try again.";
+      } finally {
+        addSubmit.disabled = false;
+      }
+    });
+  </script>
+</body>
+</html>

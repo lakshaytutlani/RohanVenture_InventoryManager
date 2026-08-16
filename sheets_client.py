@@ -11,19 +11,24 @@ methods on a `StockStore`. Two implementations exist:
   live credentials or network access.
 
 Sheet layout (created automatically by GoogleSheetsStore if missing):
-- "Stock" tab: Product | Colour | Shop A | Shop B
-- "Reorder" tab: Product | Colour | Total | Threshold  (rewritten whenever
+- "Stock" tab: Product | Variant | R1-KELTRON | R2-ALAM | R3
+- "Reorder" tab: Product | Variant | Total | Threshold  (rewritten whenever
   list_low_stock() is called, so the owner can eyeball/edit it directly)
+
+The catalog starts empty on a fresh Sheet - no auto-seeding. Items are added
+one at a time, by hand, via the /catalog "Add Item" page (StockStore.seed_item).
 """
 
 import os
 import threading
 from typing import Dict, List, Optional, Tuple
 
+import ledger
+
 STOCK_WORKSHEET = "Stock"
 REORDER_WORKSHEET = "Reorder"
-STOCK_HEADERS = ["Product", "Colour", "Shop A", "Shop B"]
-REORDER_HEADERS = ["Product", "Colour", "Total", "Threshold"]
+STOCK_HEADERS = ["Product", "Variant"] + ledger.SHOPS
+REORDER_HEADERS = ["Product", "Variant", "Total", "Threshold"]
 
 
 class SheetsAPIError(Exception):
@@ -39,26 +44,29 @@ class StockStore:
     (and anything else) should only ever depend on this shape, never on gspread
     or Google credentials directly."""
 
-    def seed_item(self, product: str, colour: str) -> bool:
-        """Create a row for (product, colour) at 0/0 if it doesn't exist yet.
-        Returns True if created, False if it already existed (idempotent)."""
+    def seed_item(self, product: str, variant: str) -> bool:
+        """Create a row for (product, variant) at 0 across every shop if it
+        doesn't exist yet. Returns True if created, False if it already
+        existed (idempotent)."""
         raise NotImplementedError
 
-    def get_stock(self, product: str, colour: str) -> Optional[Dict[str, int]]:
-        """Return {"Shop A": int, "Shop B": int} or None if not seeded."""
+    def get_stock(self, product: str, variant: str) -> Optional[Dict[str, float]]:
+        """Return {shop: qty, ...} for every shop in ledger.SHOPS, or None if
+        not seeded."""
         raise NotImplementedError
 
     def get_all_stock(self) -> List[Dict]:
         raise NotImplementedError
 
-    def update_stock(self, product: str, colour: str, shop: str, delta: float) -> float:
-        """Atomically apply delta to (product, colour, shop). Raises ValueError
-        if the result would go negative (no partial deduction), KeyError if the
-        item was never seeded. Returns the new quantity."""
+    def update_stock(self, product: str, variant: str, shop: str, delta: float) -> float:
+        """Atomically apply delta to (product, variant, shop). Raises
+        ValueError if the result would go negative (no partial deduction),
+        KeyError if the item was never seeded. Returns the new quantity."""
         raise NotImplementedError
 
     def list_low_stock(self, threshold: float) -> List[Dict]:
-        """Return items whose total (Shop A + Shop B) is below `threshold`."""
+        """Return items whose total (summed across every shop) is below
+        `threshold`."""
         raise NotImplementedError
 
 
@@ -71,29 +79,36 @@ class InMemoryStore(StockStore):
         self._rows: Dict[Tuple[str, str], Dict[str, float]] = {}
         self._lock = threading.Lock()
 
-    def seed_item(self, product: str, colour: str) -> bool:
-        key = (product, colour)
+    def seed_item(self, product: str, variant: str) -> bool:
+        variant = variant.strip()
+        variant_lower = variant.lower()
         with self._lock:
-            if key in self._rows:
-                return False
-            self._rows[key] = {"Shop A": 0, "Shop B": 0}
+            # Case-insensitive, trimmed duplicate check: resolve_item()'s
+            # variant lookup is keyed by .lower(), so "Royal Blue" and
+            # "royal blue" must never be allowed to coexist as two separate
+            # rows for the same product - only one of them could ever be
+            # reached again by chat/bulk-in, silently orphaning the other.
+            for (p, v) in self._rows:
+                if p == product and v.strip().lower() == variant_lower:
+                    return False
+            self._rows[(product, variant)] = {shop: 0 for shop in ledger.SHOPS}
             return True
 
-    def get_stock(self, product: str, colour: str) -> Optional[Dict[str, float]]:
-        row = self._rows.get((product, colour))
+    def get_stock(self, product: str, variant: str) -> Optional[Dict[str, float]]:
+        row = self._rows.get((product, variant))
         return dict(row) if row is not None else None
 
     def get_all_stock(self) -> List[Dict]:
         return [
-            {"product": p, "colour": c, "Shop A": qty["Shop A"], "Shop B": qty["Shop B"]}
-            for (p, c), qty in self._rows.items()
+            {"product": p, "variant": v, **qty}
+            for (p, v), qty in self._rows.items()
         ]
 
-    def update_stock(self, product: str, colour: str, shop: str, delta: float) -> float:
+    def update_stock(self, product: str, variant: str, shop: str, delta: float) -> float:
         with self._lock:
-            key = (product, colour)
+            key = (product, variant)
             if key not in self._rows:
-                raise KeyError(f"{product}/{colour} not seeded")
+                raise KeyError(f"{product}/{variant} not seeded")
             new_qty = self._rows[key][shop] + delta
             if new_qty < 0:
                 raise ValueError("insufficient stock")
@@ -102,10 +117,10 @@ class InMemoryStore(StockStore):
 
     def list_low_stock(self, threshold: float) -> List[Dict]:
         result = []
-        for (p, c), qty in self._rows.items():
-            total = qty["Shop A"] + qty["Shop B"]
+        for (p, v), qty in self._rows.items():
+            total = sum(qty[shop] for shop in ledger.SHOPS)
             if total < threshold:
-                result.append({"product": p, "colour": c, "total": total, "threshold": threshold})
+                result.append({"product": p, "variant": v, "total": total, "threshold": threshold})
         return result
 
 
@@ -124,9 +139,32 @@ class GoogleSheetsStore(StockStore):
         creds = Credentials.from_service_account_file(credentials_path, scopes=scopes)
         client = gspread.authorize(creds)
         self._spreadsheet = client.open_by_key(sheet_id)
-        self._stock_ws = self._get_or_create_worksheet(STOCK_WORKSHEET, STOCK_HEADERS)
-        self._reorder_ws = self._get_or_create_worksheet(REORDER_WORKSHEET, REORDER_HEADERS)
         self._lock = threading.Lock()
+        self._stock_ws = self._get_or_create_worksheet(STOCK_WORKSHEET, STOCK_HEADERS)
+        self._validate_stock_headers()
+        self._reorder_ws = self._get_or_create_worksheet(REORDER_WORKSHEET, REORDER_HEADERS)
+
+    def _validate_stock_headers(self) -> None:
+        """Guard against opening an *existing* Stock worksheet whose header
+        row doesn't match the expected schema - e.g. a Sheet left over from
+        before this app's catalog/shop restructure, or a future partial
+        write. Without this check, downstream code (get_stock/get_all_stock/
+        list_low_stock, all keyed by ledger.SHOPS column names) would hit a
+        confusing raw KeyError deep in a request instead of a clear error
+        right at startup."""
+        try:
+            actual_headers = self._stock_ws.row_values(1)
+        except Exception as exc:
+            raise SheetsAPIError(
+                f"Could not read the '{STOCK_WORKSHEET}' tab headers: {exc}"
+            ) from exc
+        if actual_headers != STOCK_HEADERS:
+            raise SheetsAPIError(
+                f"This Sheet's '{STOCK_WORKSHEET}' tab has headers that don't match "
+                f"the expected schema (expected {STOCK_HEADERS}, found {actual_headers}) "
+                "- it may be from before this app's catalog restructure; a manual "
+                "migration is needed."
+            )
 
     def _get_or_create_worksheet(self, title: str, headers: List[str]):
         try:
@@ -141,31 +179,48 @@ class GoogleSheetsStore(StockStore):
         except Exception as exc:
             raise SheetsAPIError(f"Could not set up the '{title}' sheet tab: {exc}") from exc
 
-    def _find_row(self, product: str, colour: str):
+    def _find_row(self, product: str, variant: str):
         try:
             records = self._stock_ws.get_all_records()
         except Exception as exc:
             raise SheetsAPIError(f"Could not read the stock sheet: {exc}") from exc
         for idx, row in enumerate(records, start=2):  # row 1 is the header
-            if row.get("Product") == product and row.get("Colour") == colour:
+            if row.get("Product") == product and row.get("Variant") == variant:
                 return idx, row
         return None, None
 
-    def seed_item(self, product: str, colour: str) -> bool:
-        _, row = self._find_row(product, colour)
-        if row is not None:
-            return False
-        try:
-            self._stock_ws.append_row([product, colour, 0, 0])
-        except Exception as exc:
-            raise SheetsAPIError(f"Could not add {product}/{colour} to the stock sheet: {exc}") from exc
-        return True
+    def seed_item(self, product: str, variant: str) -> bool:
+        variant = variant.strip()
+        variant_lower = variant.lower()
+        # Check-then-act (read the sheet, then append a row) has to happen
+        # under the same lock update_stock() already uses - otherwise two
+        # concurrent /api/catalog/add calls for the same (product, variant)
+        # can both pass the "doesn't exist yet" check and both append,
+        # creating duplicate rows on the real Sheet.
+        with self._lock:
+            try:
+                records = self._stock_ws.get_all_records()
+            except Exception as exc:
+                raise SheetsAPIError(f"Could not read the stock sheet: {exc}") from exc
+            for row in records:
+                # Case-insensitive, trimmed duplicate check: resolve_item()'s
+                # variant lookup is keyed by .lower(), so "Royal Blue" and
+                # "royal blue" must never be allowed to coexist as two
+                # separate rows for the same product.
+                existing_variant = str(row.get("Variant", ""))
+                if row.get("Product") == product and existing_variant.strip().lower() == variant_lower:
+                    return False
+            try:
+                self._stock_ws.append_row([product, variant] + [0 for _ in ledger.SHOPS])
+            except Exception as exc:
+                raise SheetsAPIError(f"Could not add {product}/{variant} to the stock sheet: {exc}") from exc
+            return True
 
-    def get_stock(self, product: str, colour: str) -> Optional[Dict[str, float]]:
-        _, row = self._find_row(product, colour)
+    def get_stock(self, product: str, variant: str) -> Optional[Dict[str, float]]:
+        _, row = self._find_row(product, variant)
         if row is None:
             return None
-        return {"Shop A": row["Shop A"], "Shop B": row["Shop B"]}
+        return {shop: row.get(shop, 0) for shop in ledger.SHOPS}
 
     def get_all_stock(self) -> List[Dict]:
         try:
@@ -173,15 +228,15 @@ class GoogleSheetsStore(StockStore):
         except Exception as exc:
             raise SheetsAPIError(f"Could not read the stock sheet: {exc}") from exc
         return [
-            {"product": r["Product"], "colour": r["Colour"], "Shop A": r["Shop A"], "Shop B": r["Shop B"]}
+            {"product": r["Product"], "variant": r["Variant"], **{shop: r.get(shop, 0) for shop in ledger.SHOPS}}
             for r in records
         ]
 
-    def update_stock(self, product: str, colour: str, shop: str, delta: float) -> float:
+    def update_stock(self, product: str, variant: str, shop: str, delta: float) -> float:
         with self._lock:
-            idx, row = self._find_row(product, colour)
+            idx, row = self._find_row(product, variant)
             if row is None:
-                raise KeyError(f"{product}/{colour} not seeded")
+                raise KeyError(f"{product}/{variant} not seeded")
             new_qty = row[shop] + delta
             if new_qty < 0:
                 raise ValueError("insufficient stock")
@@ -195,9 +250,9 @@ class GoogleSheetsStore(StockStore):
     def list_low_stock(self, threshold: float) -> List[Dict]:
         low = []
         for row in self.get_all_stock():
-            total = row["Shop A"] + row["Shop B"]
+            total = sum(row.get(shop, 0) for shop in ledger.SHOPS)
             if total < threshold:
-                low.append({"product": row["product"], "colour": row["colour"], "total": total, "threshold": threshold})
+                low.append({"product": row["product"], "variant": row["variant"], "total": total, "threshold": threshold})
         self._sync_reorder_tab(low)
         return low
 
@@ -207,7 +262,7 @@ class GoogleSheetsStore(StockStore):
         failure can't leave the tab half-populated, and so a sync only costs a
         couple of API calls no matter how many items are low."""
         rows = [REORDER_HEADERS] + [
-            [item["product"], item["colour"], item["total"], item["threshold"]] for item in low_items
+            [item["product"], item["variant"], item["total"], item["threshold"]] for item in low_items
         ]
         try:
             self._reorder_ws.clear()

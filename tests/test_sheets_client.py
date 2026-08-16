@@ -1,0 +1,177 @@
+import os
+import sys
+import threading
+import time
+from unittest.mock import MagicMock
+
+sys.path.insert(0, os.path.abspath(os.path.join(os.path.dirname(__file__), "..")))
+
+import pytest
+
+from sheets_client import STOCK_HEADERS, GoogleSheetsStore, SheetsAPIError
+
+# These tests exercise GoogleSheetsStore's logic in isolation from real
+# gspread/network calls: GoogleSheetsStore.__init__ requires live credentials,
+# so instances are built with __new__ and given mock/fake worksheets that
+# implement just the gspread surface each method touches
+# (get_all_records/append_row/row_values). No network access required.
+
+
+def _make_store(stock_ws=None, reorder_ws=None):
+    store = GoogleSheetsStore.__new__(GoogleSheetsStore)
+    store._gspread = MagicMock()
+    store._spreadsheet = MagicMock()
+    store._lock = threading.Lock()
+    store._stock_ws = stock_ws if stock_ws is not None else MagicMock()
+    store._reorder_ws = reorder_ws if reorder_ws is not None else MagicMock()
+    return store
+
+
+# ---------------------------------------------------------------------------
+# Fix 5: header validation on an existing Stock worksheet
+# ---------------------------------------------------------------------------
+
+
+def test_validate_stock_headers_raises_clear_error_on_mismatch():
+    ws = MagicMock()
+    ws.row_values.return_value = ["Product", "Colour", "Shop A", "Shop B"]  # old demo schema
+    store = _make_store(stock_ws=ws)
+
+    with pytest.raises(SheetsAPIError) as exc_info:
+        store._validate_stock_headers()
+
+    message = str(exc_info.value)
+    assert "headers" in message.lower()
+    assert "migration" in message.lower()
+
+
+def test_validate_stock_headers_passes_when_matching():
+    ws = MagicMock()
+    ws.row_values.return_value = list(STOCK_HEADERS)
+    store = _make_store(stock_ws=ws)
+
+    store._validate_stock_headers()  # should not raise
+
+
+# ---------------------------------------------------------------------------
+# Fix 4: defensive access for missing shop keys
+# ---------------------------------------------------------------------------
+
+
+def test_get_stock_defaults_missing_shop_key_to_zero():
+    ws = MagicMock()
+    ws.get_all_records.return_value = [
+        # A legacy/partial row missing the "R3" column entirely.
+        {"Product": "Phoenix 0.8", "Variant": "Royal Blue", "R1-KELTRON": 5, "R2-ALAM": 3}
+    ]
+    store = _make_store(stock_ws=ws)
+
+    row = store.get_stock("Phoenix 0.8", "Royal Blue")
+
+    assert row == {"R1-KELTRON": 5, "R2-ALAM": 3, "R3": 0}
+
+
+def test_get_all_stock_defaults_missing_shop_key_to_zero():
+    ws = MagicMock()
+    ws.get_all_records.return_value = [
+        {"Product": "Phoenix 0.8", "Variant": "Royal Blue", "R1-KELTRON": 5}
+    ]
+    store = _make_store(stock_ws=ws)
+
+    rows = store.get_all_stock()
+
+    assert rows == [
+        {"product": "Phoenix 0.8", "variant": "Royal Blue", "R1-KELTRON": 5, "R2-ALAM": 0, "R3": 0}
+    ]
+
+
+def test_list_low_stock_defaults_missing_shop_key_to_zero():
+    ws = MagicMock()
+    ws.get_all_records.return_value = [
+        {"Product": "Phoenix 0.8", "Variant": "Royal Blue", "R1-KELTRON": 5}
+    ]
+    reorder_ws = MagicMock()
+    store = _make_store(stock_ws=ws, reorder_ws=reorder_ws)
+
+    low = store.list_low_stock(20)
+
+    assert len(low) == 1
+    assert low[0]["total"] == 5  # 5 + 0 (R2-ALAM) + 0 (R3), not a KeyError
+
+
+# ---------------------------------------------------------------------------
+# Fix 1: case-insensitive duplicate detection
+# ---------------------------------------------------------------------------
+
+
+def test_seed_item_rejects_case_insensitive_duplicate():
+    ws = MagicMock()
+    ws.get_all_records.return_value = [
+        {"Product": "Phoenix 0.8", "Variant": "Royal Blue", "R1-KELTRON": 0, "R2-ALAM": 0, "R3": 0}
+    ]
+    store = _make_store(stock_ws=ws)
+
+    created = store.seed_item("Phoenix 0.8", "royal blue")
+
+    assert created is False
+    ws.append_row.assert_not_called()
+
+
+def test_seed_item_allows_new_variant_when_no_case_insensitive_match():
+    ws = MagicMock()
+    ws.get_all_records.return_value = [
+        {"Product": "Phoenix 0.8", "Variant": "Royal Blue", "R1-KELTRON": 0, "R2-ALAM": 0, "R3": 0}
+    ]
+    store = _make_store(stock_ws=ws)
+
+    created = store.seed_item("Phoenix 0.8", "Emerald Green")
+
+    assert created is True
+    ws.append_row.assert_called_once_with(["Phoenix 0.8", "Emerald Green", 0, 0, 0])
+
+
+# ---------------------------------------------------------------------------
+# Fix 2: locking around seed_item's check-then-act
+# ---------------------------------------------------------------------------
+
+
+def test_seed_item_locks_check_then_act_against_concurrent_duplicate_add():
+    """Two concurrent seed_item() calls for the same (product, variant) must
+    not both pass the "doesn't exist yet" check and both append - the
+    check-then-act has to happen under self._lock, the same as
+    update_stock() already does, or a race can create duplicate rows on the
+    real Sheet."""
+
+    class FakeStockWorksheet:
+        def __init__(self):
+            self._records = []
+            self.append_calls = 0
+
+        def get_all_records(self):
+            # Simulate latency between the read and the write so a race is
+            # actually exercised if the check-then-act isn't locked.
+            time.sleep(0.05)
+            return list(self._records)
+
+        def append_row(self, row):
+            self.append_calls += 1
+            self._records.append(
+                {"Product": row[0], "Variant": row[1], "R1-KELTRON": 0, "R2-ALAM": 0, "R3": 0}
+            )
+
+    ws = FakeStockWorksheet()
+    store = _make_store(stock_ws=ws)
+
+    results = []
+
+    def worker():
+        results.append(store.seed_item("Phoenix 0.8", "Royal Blue"))
+
+    threads = [threading.Thread(target=worker) for _ in range(5)]
+    for t in threads:
+        t.start()
+    for t in threads:
+        t.join()
+
+    assert results.count(True) == 1
+    assert ws.append_calls == 1

@@ -1,18 +1,21 @@
 # Rohan Fabrics - Stock Ledger Pilot (Chat Demo)
 
 A dead-simple chat interface for tracking fabric/leatherette stock across
-Rohan Fabrics' two Karol Bagh shops, backed by a Google Sheet as the shared
+Rohan Fabrics' three real shops, backed by a Google Sheet as the shared
 ledger. This is a **pilot / stepping stone** toward a real WhatsApp Business
 API integration later - for now, staff use a plain web chat page that
 understands the same kind of short text commands.
 
 **What it does:** sell (subtract stock), restock (add stock), live stock
-query, and a low-stock "needs reorder" view - all against a fixed catalog of
-10 fabric types x 15 colours x 2 shops.
+query, and a low-stock "needs reorder" view - all against the real catalog of
+5 products (Phoenix 0.8, Mayur E60 0.8, Polynova Sakka, BMD roof, BUS Print)
+x variant (colour/design, product-specific) x 3 shops (R1-KELTRON, R2-ALAM,
+R3). The catalog starts **empty** - there's no fixed pre-seeded list of
+products x variants; the owner adds each real (product, variant) item by hand
+via the `/catalog` "Add Item" page as it comes up.
 
 **What it deliberately does not do (out of scope for this pilot):** real
-WhatsApp integration, editing the catalog via chat, or any CRM/follow-up/
-payment features.
+WhatsApp integration, or any CRM/follow-up/payment features.
 
 ---
 
@@ -43,7 +46,7 @@ app without doing any of this - see "Running without Google Sheets" below.)
    Sheet, click **Share** and give that email address **Editor** access.
 
 That's it - no paid tier needed, this all stays within Google's free quotas
-for a 2-shop pilot's message volume.
+for a 3-shop pilot's message volume.
 
 ## 2. Configure this project
 
@@ -55,8 +58,8 @@ Edit `.env` and fill in:
 
 - `GOOGLE_SHEET_ID` - the ID you copied in step 5 above.
 - `GOOGLE_SERVICE_ACCOUNT_JSON_PATH` - path to the JSON key file from step 4.
-- `LOW_STOCK_THRESHOLD` - total (Shop A + Shop B) quantity below which an item
-  is flagged for reorder. Defaults to `20` if left blank.
+- `LOW_STOCK_THRESHOLD` - total (across R1-KELTRON + R2-ALAM + R3) quantity
+  below which an item is flagged for reorder. Defaults to `20` if left blank.
 
 ## 3. Install dependencies
 
@@ -68,19 +71,18 @@ source .venv/bin/activate   # Windows: .venv\Scripts\activate
 pip install -r requirements.txt
 ```
 
-## 4. Seed the catalog (one-time)
+## 4. Catalog bootstrap (one-time, optional)
 
-This populates the Sheet with the fixed 10-product x 15-colour catalog for
-both shops, all starting at 0 stock. It's safe to run more than once - it
-skips rows that already exist.
+The catalog is **not** bulk pre-seeded any more - only ~10-15 real items
+exist total, so the owner adds each one by hand via the `/catalog` page
+once the app is running (see step 6). `seed_catalog.py` is kept only as a
+stable, no-op bootstrap hook (it creates a **Stock** tab on the Sheet if one
+doesn't exist yet, with zero rows); running it is optional and safe to run
+more than once.
 
 ```bash
 python seed_catalog.py
 ```
-
-You should see a new **Stock** tab appear in the Sheet with 150 rows
-(10 x 15), plus an empty **Reorder** tab that fills in automatically once
-items drop below the low-stock threshold.
 
 ## 5. Run the app
 
@@ -88,36 +90,65 @@ items drop below the low-stock threshold.
 python app.py
 ```
 
-Open `http://localhost:5000` in a browser. Staff type messages like:
+Open `http://localhost:5000` in a browser.
 
-- `sell 5m navy velvet, Shop A`
-- `add 20m navy velvet, Shop B`
-- `stock navy velvet`
+## 6. Add real catalog items
+
+Since the catalog starts empty, go to `http://localhost:5000/catalog` and use
+the "Add Item" form to add each real (product, variant) pair - pick one of
+the 5 fixed product names (Phoenix 0.8, Mayur E60 0.8, Polynova Sakka, BMD
+roof, BUS Print) and type the variant (a colour for most products, a design
+name for BUS Print). Each new item starts at 0 stock across all 3 shops.
+`/catalog` also lists everything added so far.
+
+## 7. Use the chat
+
+Staff type messages like:
+
+- `sell 5m Royal Blue Phoenix 0.8, R1-KELTRON`
+- `add 20m Royal Blue Phoenix 0.8, R2-ALAM`
+- `stock Royal Blue Phoenix 0.8`
 
 and the chat replies with the result, while the Google Sheet updates live -
 so the owner can also open the Sheet directly at any time to eyeball or
-manually correct it.
+manually correct it. Only items already added via `/catalog` can be sold,
+restocked, or queried - an unrecognized item gets a "not in catalog" reply
+with close-match suggestions from what's actually in the catalog.
 
 ### Running without Google Sheets
 
 If you start `app.py` without setting `GOOGLE_SHEET_ID` /
 `GOOGLE_SERVICE_ACCOUNT_JSON_PATH` in `.env`, it automatically falls back to
-an in-memory store (seeded the same way) so you can click through the chat
-UI locally. **Nothing persists between restarts in this mode** - it's only
-useful for a quick look at the UI, not for real use across the two shops.
+an in-memory store (starting empty, same as a fresh Sheet) so you can click
+through the chat UI locally. **Nothing persists between restarts in this
+mode** - it's only useful for a quick look at the UI, not for real use across
+the three shops.
 
 ## Message format
 
 | You type | What happens |
 |---|---|
-| `sell <qty>m <colour> <product>, Shop A` (or `Shop B`) | Subtracts `<qty>` from that shop's stock, if enough is available |
-| `add <qty>m <colour> <product>, Shop A` (or `Shop B`, or `restock ...`) | Adds `<qty>` to that shop's stock |
-| `stock <colour> <product>` (or `query ...` / `check ...`) | Shows quantity per shop + total |
+| `sell <qty>m <variant> <product>, R1-KELTRON` (or `R2-ALAM` / `R3`) | Subtracts `<qty>` from that shop's stock, if enough is available |
+| `add <qty>m <variant> <product>, R1-KELTRON` (or any shop, or `restock ...`) | Adds `<qty>` to that shop's stock |
+| `stock <variant> <product>` (or `query ...` / `check ...`) | Shows quantity per shop + total |
 
-The comma before the shop is optional (`sell 5m navy velvet Shop A` also
-works), and shop names are case-insensitive. The `m` unit suffix on the
-quantity is also optional - `sell 5 navy velvet, Shop A` works exactly the
-same as `sell 5m navy velvet, Shop A`.
+`<product>` must be one of the 5 fixed product names (e.g. `Phoenix 0.8`,
+`Mayur E60 0.8`); `<variant>` is whatever's already been added for that
+product via `/catalog` (case-insensitive). The comma before the shop is
+optional (`sell 5m Royal Blue Phoenix 0.8 R1-KELTRON` also works), and shop
+codes are case-insensitive. The `m` unit suffix on the quantity is also
+optional - `sell 5 Royal Blue Phoenix 0.8, R1-KELTRON` works exactly the
+same as `sell 5m Royal Blue Phoenix 0.8, R1-KELTRON`.
+
+## Other pages
+
+- `/dashboard` - full stock balance across every catalog item, with
+  low-stock rows flagged (read-only; doesn't touch the Reorder tab).
+- `/catalog` - lists every (product, variant) item added so far, plus the
+  "Add Item" form described in step 6 above.
+- `/stock-in` - bulk stock entry via CSV upload (or a JSON body of rows),
+  applied row-by-row through the same `ledger.apply_command` rules as the
+  chat, with a per-row applied/rejected summary.
 
 ## Deployment note: single process only
 
@@ -141,19 +172,31 @@ pytest tests/
 
 ## Project layout
 
-- `app.py` - Flask entrypoint; serves the chat UI, routes messages to
-  parser/ledger.
+- `app.py` - Flask entrypoint; serves the chat UI, `/dashboard`, `/catalog`,
+  and `/stock-in`, and routes messages to parser/ledger.
 - `parser.py` - turns plain chat text into a structured `Command`
-  (sell/add/query/unknown). No Sheets or Flask dependency.
+  (sell/add/query/unknown). No Sheets or Flask dependency. Shop codes are
+  matched against the real `ledger.SHOPS` list (R1-KELTRON, R2-ALAM, R3).
 - `ledger.py` - the business rules: catalog membership, sufficient-stock
   checks, atomic stock updates, low-stock flagging. No Sheets or Flask
-  dependency either - it operates against any `StockStore`.
+  dependency either - it operates against any `StockStore`. Holds the fixed
+  5-product list (`PRODUCTS`) and 3-shop list (`SHOPS`); catalog *membership*
+  (which product/variant pairs actually exist) is read live from the store,
+  never hardcoded.
 - `sheets_client.py` - the only file that imports `gspread`. Defines the
   `StockStore` interface plus two implementations: `GoogleSheetsStore` (the
   real Sheet) and `InMemoryStore` (used by tests / local dev without
-  credentials).
-- `seed_catalog.py` - one-time, idempotent catalog seed script.
+  credentials). Includes `seed_item()` for adding a new catalog item at 0
+  stock.
+- `seed_catalog.py` - no-op bootstrap hook; the catalog starts empty, so
+  there's nothing to bulk-seed (kept for a stable entrypoint / interface
+  stability).
+- `bulk_entry.py` - CSV/JSON row parsing and batch-apply logic behind
+  `/stock-in`. No Flask dependency; reuses `ledger.apply_command` per row.
 - `templates/chat.html` - the minimal chat UI.
+- `templates/dashboard.html` - the read-only stock table (`/dashboard`).
+- `templates/catalog.html` - the catalog list + "Add Item" form (`/catalog`).
+- `templates/stock_in.html` - the bulk CSV upload page (`/stock-in`).
 - `tests/` - `test_parser.py` and `test_ledger.py`, both run fully offline
   against `InMemoryStore`.
 
