@@ -161,6 +161,35 @@ concurrent processes can race on the same Sheet row and double-count a
 sale/restock. If you outgrow a single process, this needs a real
 distributed lock (or a Sheets-side compare-and-set) before scaling out.
 
+## Deploying to Render
+
+This pilot is designed to run as a single always-on process (see the note
+above), which fits Render's free web service tier well. Steps:
+
+1. **Push this repo to GitHub** (if you haven't already).
+2. **Create a Render account** at [render.com](https://render.com) (free) and
+   connect your GitHub account.
+3. **New -> Blueprint**, point it at this repo. Render will read
+   `render.yaml` and set up the service automatically (build command, start
+   command, single instance, no autoscaling - `--workers 1` is baked into the
+   start command on purpose, per the single-process constraint above).
+4. **Add the Google Sheet ID**: in the service's Environment tab, set
+   `GOOGLE_SHEET_ID` to the value from Setup step 5 above (`render.yaml`
+   leaves this one blank on purpose - it's specific to your Sheet).
+5. **Upload the service account key as a Secret File**: in the service's
+   Environment tab, under **Secret Files**, add a file at path
+   `/etc/secrets/service-account.json` and paste the contents of the JSON key
+   from Setup step 4. `GOOGLE_SERVICE_ACCOUNT_JSON_PATH` is already set to
+   that same path in `render.yaml`, so no extra config needed once the file
+   is uploaded. **Never commit the JSON key itself to git** - only paste its
+   contents into Render's Secret Files UI.
+6. **Deploy**. Render auto-deploys on every push to your repo's main branch
+   from here on.
+
+Once live, share the Render URL with your accountant/staff instead of
+`localhost` - everything else (chat, dashboard, catalog, bulk stock-in,
+analytics) works the same.
+
 ## Running the tests
 
 `parser.py` and `ledger.py` have zero Flask/HTTP or live-Sheets dependency,
