@@ -1,0 +1,216 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Rohan Fabrics - Analytics</title>
+  <style>
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Arial, sans-serif;
+      background: #f2ede7;
+      color: #2b2118;
+    }
+    header {
+      background: #6b3f2a;
+      color: #fff;
+      padding: 14px 16px;
+      font-size: 18px;
+      font-weight: 600;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 12px;
+      flex-wrap: wrap;
+    }
+    header small {
+      display: block;
+      font-weight: 400;
+      font-size: 12px;
+      opacity: 0.85;
+      margin-top: 2px;
+    }
+    nav a {
+      color: #fff;
+      text-decoration: none;
+      font-size: 13px;
+      font-weight: 500;
+      border: 1px solid rgba(255,255,255,0.6);
+      padding: 6px 12px;
+      border-radius: 14px;
+    }
+    nav a:hover { background: rgba(255,255,255,0.15); }
+    main {
+      max-width: 1100px;
+      margin: 0 auto;
+      padding: 20px 16px 40px;
+    }
+    .error-banner {
+      background: #fdece4;
+      border: 1px solid #d98c6b;
+      color: #7a3b1e;
+      padding: 14px 16px;
+      border-radius: 10px;
+      margin-bottom: 16px;
+      font-size: 14px;
+    }
+    .panels {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+      gap: 16px;
+    }
+    .panel {
+      background: #fff;
+      border-radius: 10px;
+      box-shadow: 0 1px 3px rgba(0,0,0,0.08);
+      overflow: hidden;
+    }
+    .panel h2 {
+      margin: 0;
+      padding: 12px 14px;
+      background: #efe6d8;
+      font-size: 15px;
+      font-weight: 600;
+    }
+    .panel p.subtitle {
+      margin: 0;
+      padding: 0 14px 10px;
+      font-size: 12px;
+      color: #7a6a58;
+    }
+    table {
+      width: 100%;
+      border-collapse: collapse;
+    }
+    th, td {
+      text-align: left;
+      padding: 8px 14px;
+      border-bottom: 1px solid #f0e8dd;
+      font-size: 13px;
+    }
+    th {
+      font-weight: 600;
+      color: #7a6a58;
+    }
+    td.numeric, th.numeric { text-align: right; font-variant-numeric: tabular-nums; }
+    td.rank { color: #a08a72; width: 1%; white-space: nowrap; }
+    .empty {
+      padding: 20px 14px;
+      text-align: center;
+      color: #7a6a58;
+      font-size: 13px;
+    }
+  </style>
+</head>
+<body>
+  <header>
+    <div>
+      Rohan Fabrics - Analytics
+      <small>Most received / fastest selling / longest in stock, all-time totals</small>
+    </div>
+    <nav>
+      <a href="/">Chat</a>
+      <a href="/catalog">Catalog</a>
+      <a href="/dashboard">Dashboard</a>
+      <a href="/stock-in">Bulk Stock-In</a>
+    </nav>
+  </header>
+  <main>
+    {% if store_error %}
+      <div class="error-banner">
+        Sorry, we couldn't reach the stock sheet just now. Nothing is shown below - please refresh in a moment.
+      </div>
+    {% else %}
+      <div class="panels">
+        <div class="panel">
+          <h2>Most Received</h2>
+          <p class="subtitle">Top 10 items by total quantity added, all-time</p>
+          {% if top_received %}
+            <table>
+              <thead>
+                <tr>
+                  <th>#</th>
+                  <th>Product</th>
+                  <th>Variant</th>
+                  <th class="numeric">Total Received</th>
+                </tr>
+              </thead>
+              <tbody>
+                {% for row in top_received %}
+                  <tr>
+                    <td class="rank">{{ loop.index }}</td>
+                    <td>{{ row["product"] }}</td>
+                    <td>{{ row["variant"] }}</td>
+                    <td class="numeric">{{ row["total"]|round(2) }}</td>
+                  </tr>
+                {% endfor %}
+              </tbody>
+            </table>
+          {% else %}
+            <div class="empty">No data yet - no "add" movements have been logged.</div>
+          {% endif %}
+        </div>
+
+        <div class="panel">
+          <h2>Fastest Selling</h2>
+          <p class="subtitle">Top 10 items by total quantity sold, all-time</p>
+          {% if top_selling %}
+            <table>
+              <thead>
+                <tr>
+                  <th>#</th>
+                  <th>Product</th>
+                  <th>Variant</th>
+                  <th class="numeric">Total Sold</th>
+                </tr>
+              </thead>
+              <tbody>
+                {% for row in top_selling %}
+                  <tr>
+                    <td class="rank">{{ loop.index }}</td>
+                    <td>{{ row["product"] }}</td>
+                    <td>{{ row["variant"] }}</td>
+                    <td class="numeric">{{ row["total"]|round(2) }}</td>
+                  </tr>
+                {% endfor %}
+              </tbody>
+            </table>
+          {% else %}
+            <div class="empty">No data yet - no "sell" movements have been logged.</div>
+          {% endif %}
+        </div>
+
+        <div class="panel">
+          <h2>Longest In Stock</h2>
+          <p class="subtitle">Items still in stock, ranked by days since their last movement</p>
+          {% if longest_in_stock %}
+            <table>
+              <thead>
+                <tr>
+                  <th>#</th>
+                  <th>Product</th>
+                  <th>Variant</th>
+                  <th class="numeric">Days Idle</th>
+                </tr>
+              </thead>
+              <tbody>
+                {% for row in longest_in_stock %}
+                  <tr>
+                    <td class="rank">{{ loop.index }}</td>
+                    <td>{{ row["product"] }}</td>
+                    <td>{{ row["variant"] }}</td>
+                    <td class="numeric">{{ row["days_since_last_movement"]|round(1) }}</td>
+                  </tr>
+                {% endfor %}
+              </tbody>
+            </table>
+          {% else %}
+            <div class="empty">No data yet - no items with stock and movement history to rank.</div>
+          {% endif %}
+        </div>
+      </div>
+    {% endif %}
+  </main>
+</body>
+</html>

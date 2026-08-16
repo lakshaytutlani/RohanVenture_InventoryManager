@@ -1,11 +1,13 @@
 import io
 import os
+import re
 import sys
 
 sys.path.insert(0, os.path.abspath(os.path.join(os.path.dirname(__file__), "..")))
 
 import pytest
 
+import analytics
 import app as flask_app_module
 import bulk_entry
 import ledger
@@ -323,6 +325,123 @@ def test_dashboard_does_not_trigger_list_low_stock_side_effect(client, monkeypat
     response = client.get("/dashboard")
 
     assert response.status_code == 200
+
+
+# ---------------------------------------------------------------------------
+# /analytics
+# ---------------------------------------------------------------------------
+
+
+def test_analytics_returns_200_and_renders_without_error(client):
+    response = client.get("/analytics")
+
+    assert response.status_code == 200
+    assert b"Analytics" in response.data
+
+
+def test_analytics_shows_no_data_yet_state_when_no_movement_history(client):
+    flask_app_module.store.seed_item("Phoenix 0.8", "Royal Blue")
+
+    response = client.get("/analytics")
+
+    assert response.status_code == 200
+    html = response.get_data(as_text=True)
+    assert "No data yet" in html
+
+
+def test_analytics_store_unreachable_shows_error_banner(client, monkeypatch):
+    def _boom(*args, **kwargs):
+        raise RuntimeError("simulated store outage")
+
+    monkeypatch.setattr(flask_app_module.store, "list_movements", _boom)
+
+    response = client.get("/analytics")
+
+    assert response.status_code == 200
+    html = response.get_data(as_text=True)
+    assert "couldn't reach the stock sheet" in html
+    assert "No data yet" not in html
+
+
+def test_analytics_get_all_stock_failure_shows_error_banner(client, monkeypatch):
+    """Inverse of the above: list_movements() succeeds but get_all_stock()
+    raises. The route's try block has to cover both store calls (and the
+    analytics.py calls that depend on them) for this to degrade to the same
+    error banner instead of an unhandled 500."""
+    def _boom(*args, **kwargs):
+        raise RuntimeError("simulated store outage")
+
+    monkeypatch.setattr(flask_app_module.store, "get_all_stock", _boom)
+
+    response = client.get("/analytics")
+
+    assert response.status_code == 200
+    html = response.get_data(as_text=True)
+    assert "couldn't reach the stock sheet" in html
+    assert "No data yet" not in html
+
+
+def test_analytics_reflects_rankings_after_sell_and_restock(client):
+    """End-to-end: add an item, restock it (add) then sell some of it via
+    /message, and confirm /analytics shows it in Most Received, Fastest
+    Selling, and Longest In Stock (it still has stock left) - and, more
+    precisely, that the *correct total* is shown next to the item in the
+    *correct panel*, not just that the product name appears somewhere on
+    the page."""
+    flask_app_module.store.seed_item("Phoenix 0.8", "Royal Blue")
+
+    restock = client.post(
+        "/message",
+        json={"text": "add 20m Royal Blue Phoenix 0.8, R1-KELTRON"},
+    )
+    assert restock.get_json()["ok"] is True
+
+    sell = client.post(
+        "/message",
+        json={"text": "sell 5m Royal Blue Phoenix 0.8, R1-KELTRON"},
+    )
+    assert sell.get_json()["ok"] is True
+
+    response = client.get("/analytics")
+    assert response.status_code == 200
+    html = response.get_data(as_text=True)
+    assert "Phoenix 0.8" in html
+    assert "Royal Blue" in html
+    assert "No data yet" not in html
+
+    # Most Received panel: the restocked total (20) must appear on the same
+    # table row as the item, not merely somewhere in the page.
+    received_panel = html.split("Most Received", 1)[1].split("Fastest Selling", 1)[0]
+    assert re.search(
+        r'<td>Phoenix 0\.8</td>\s*<td>Royal Blue</td>\s*<td class="numeric">20\.0</td>',
+        received_panel,
+    ), received_panel
+
+    # Fastest Selling panel: the sold total (5) must appear on the same row.
+    selling_panel = html.split("Fastest Selling", 1)[1].split("Longest In Stock", 1)[0]
+    assert re.search(
+        r'<td>Phoenix 0\.8</td>\s*<td>Royal Blue</td>\s*<td class="numeric">5\.0</td>',
+        selling_panel,
+    ), selling_panel
+
+
+def test_analytics_excludes_fully_sold_out_item_from_longest_in_stock(client):
+    flask_app_module.store.seed_item("Phoenix 0.8", "Royal Blue")
+    flask_app_module.store.seed_item("Mayur E60 0.8", "Design 12")
+
+    client.post("/message", json={"text": "add 10m Royal Blue Phoenix 0.8, R1-KELTRON"})
+    client.post("/message", json={"text": "sell 10m Royal Blue Phoenix 0.8, R1-KELTRON"})
+    client.post("/message", json={"text": "add 5m Design 12 Mayur E60 0.8, R1-KELTRON"})
+
+    response = client.get("/analytics")
+
+    assert response.status_code == 200
+    movements = flask_app_module.store.list_movements()
+    stock = flask_app_module.store.get_all_stock()
+    result = analytics.longest_in_stock(stock, movements)
+    products = [(r["product"], r["variant"]) for r in result]
+    assert ("Phoenix 0.8", "Royal Blue") not in products
+    assert ("Mayur E60 0.8", "Design 12") in products
 
 
 # ---------------------------------------------------------------------------

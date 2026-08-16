@@ -12,6 +12,7 @@ import os
 from dotenv import load_dotenv
 from flask import Flask, jsonify, render_template, request
 
+import analytics
 import bulk_entry
 import ledger
 import parser as msg_parser
@@ -139,6 +140,43 @@ def dashboard():
         low_stock_keys=low_stock_keys,
         threshold=LOW_STOCK_THRESHOLD,
         shops=ledger.SHOPS,
+    )
+
+
+@app.route("/analytics")
+def analytics_page():
+    """Three all-time ranked lists (most received / fastest selling / longest
+    in stock) computed from store.list_movements() + store.get_all_stock() -
+    no new storage, no stock-mutation logic touched (per spec Boundaries).
+    Both store calls happen once here and are handed to analytics.py's pure
+    functions, same "fetch once, pass down" pattern as apply_command() in
+    ledger.py. Reuses /dashboard's error-banner pattern for a store outage.
+    The three analytics.py calls are computed inside the same try block as
+    the store calls - a failure anywhere in the analytics pipeline (not just
+    in the store calls) should degrade to the same error-banner state rather
+    than an unhandled 500."""
+    try:
+        movements = store.list_movements()
+        stock = store.get_all_stock()
+        top_received = analytics.top_received(movements)
+        top_selling = analytics.top_selling(movements)
+        longest_in_stock = analytics.longest_in_stock(stock, movements)
+    except Exception:
+        app.logger.exception("Unexpected error loading /analytics")
+        return render_template(
+            "analytics.html",
+            store_error=True,
+            top_received=[],
+            top_selling=[],
+            longest_in_stock=[],
+        )
+
+    return render_template(
+        "analytics.html",
+        store_error=False,
+        top_received=top_received,
+        top_selling=top_selling,
+        longest_in_stock=longest_in_stock,
     )
 
 
