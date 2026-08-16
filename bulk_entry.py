@@ -24,11 +24,18 @@ from ledger import SHOPS, apply_command
 from parser import Command
 
 EXPECTED_HEADERS = ["product", "variant", "quantity", "shop"]
+# Optional trailing "remarks" column - CSVs without it still validate fine
+# (see _normalize_csv_headers below); CSVs that do include it get remarks
+# passed through as the movement log comment.
+EXPECTED_HEADERS_WITH_REMARKS = EXPECTED_HEADERS + ["remarks"]
 
 # Recognized row fields - anything else a client sends (JSON rows aren't
 # schema-validated) is stripped out before a row is ever echoed back, so
-# arbitrary extra client-supplied keys aren't reflected unbounded.
-ROW_FIELDS = ("product", "variant", "quantity", "shop")
+# arbitrary extra client-supplied keys aren't reflected unbounded. "remarks"
+# is included because it's a recognized, validated field per the movement
+# log feature (passed through to apply_command as `comment`), not arbitrary
+# client input.
+ROW_FIELDS = ("product", "variant", "quantity", "shop", "remarks")
 
 # Upper bound on CSV data rows accepted in a single upload. Guards against an
 # accidentally-huge file (or a hostile one) being read fully into memory and
@@ -136,9 +143,11 @@ def apply_batch(rows: List[Dict], store, threshold: float) -> List[RowResult]:
             results.append(RowResult(False, qty_error, clean_row, i))
             continue
 
+        remarks = str(row.get("remarks") or "").strip()
+
         item_text = f"{product} {variant}"
         command = Command(type="add", item_text=item_text, shop=shop, quantity=quantity)
-        result = apply_command(command, store, threshold=threshold)
+        result = apply_command(command, store, threshold=threshold, comment=remarks)
         results.append(RowResult(result.ok, result.message, clean_row, i))
 
     return results
@@ -177,10 +186,12 @@ def parse_csv(file_storage) -> Tuple[Optional[List[Dict]], Optional[str]]:
         return None, "The uploaded CSV file is empty."
 
     normalized = [f.strip().lower() for f in fieldnames]
-    if normalized != EXPECTED_HEADERS:
+    has_remarks = normalized == EXPECTED_HEADERS_WITH_REMARKS
+    if normalized != EXPECTED_HEADERS and not has_remarks:
         return None, (
             "The CSV header must be exactly "
-            f"\"{','.join(EXPECTED_HEADERS)}\" - got \"{','.join(fieldnames)}\"."
+            f"\"{','.join(EXPECTED_HEADERS)}\" "
+            f"(optionally with a trailing \"remarks\" column) - got \"{','.join(fieldnames)}\"."
         )
 
     rows: List[Dict] = []
@@ -190,14 +201,19 @@ def parse_csv(file_storage) -> Tuple[Optional[List[Dict]], Optional[str]]:
                 f"The uploaded CSV file has too many rows (max {MAX_ROWS}). "
                 "Split it into smaller batches and try again."
             )
-        rows.append(
-            {
-                "product": (raw_row.get("product") or "").strip(),
-                "variant": (raw_row.get("variant") or "").strip(),
-                "quantity": (raw_row.get("quantity") or "").strip(),
-                "shop": (raw_row.get("shop") or "").strip(),
-            }
-        )
+        row = {
+            "product": (raw_row.get("product") or "").strip(),
+            "variant": (raw_row.get("variant") or "").strip(),
+            "quantity": (raw_row.get("quantity") or "").strip(),
+            "shop": (raw_row.get("shop") or "").strip(),
+        }
+        # Only include "remarks" when the header actually has that column,
+        # so a plain 4-column CSV's parsed rows keep their exact original
+        # shape (no extra key) - apply_batch treats a missing key the same
+        # as an empty one either way.
+        if has_remarks:
+            row["remarks"] = (raw_row.get("remarks") or "").strip()
+        rows.append(row)
 
     if not rows:
         return None, "The uploaded CSV file has no data rows."

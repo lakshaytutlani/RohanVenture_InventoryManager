@@ -309,6 +309,95 @@ def test_apply_batch_row_echo_restricted_to_known_fields(store):
     results = bulk_entry.apply_batch(rows, store, threshold=20)
 
     assert len(results) == 1
-    assert set(results[0].row.keys()) == {"product", "variant", "quantity", "shop"}
+    assert set(results[0].row.keys()) == {"product", "variant", "quantity", "shop", "remarks"}
     assert "extra_field" not in results[0].row
     assert "__proto__" not in results[0].row
+
+
+# ---------------------------------------------------------------------------
+# remarks passthrough -> movement log
+# ---------------------------------------------------------------------------
+
+
+def test_apply_batch_row_with_remarks_logs_them_on_the_movement(store):
+    rows = [
+        {
+            "product": "Phoenix 0.8",
+            "variant": "Royal Blue",
+            "quantity": "10",
+            "shop": "R1-KELTRON",
+            "remarks": "invoice #42",
+        }
+    ]
+
+    results = bulk_entry.apply_batch(rows, store, threshold=20)
+
+    assert results[0].ok is True
+    movements = store.list_movements()
+    assert len(movements) == 1
+    assert movements[0]["remarks"] == "invoice #42"
+    assert movements[0]["product"] == "Phoenix 0.8"
+    assert movements[0]["variant"] == "Royal Blue"
+    assert movements[0]["shop"] == "R1-KELTRON"
+    assert movements[0]["type"] == "add"
+    assert movements[0]["quantity"] == 10
+    assert movements[0]["balance"] == 10
+
+
+def test_apply_batch_row_without_remarks_logs_empty_remarks_and_still_applies(store):
+    rows = [
+        {"product": "Phoenix 0.8", "variant": "Royal Blue", "quantity": "10", "shop": "R1-KELTRON"},
+    ]
+
+    results = bulk_entry.apply_batch(rows, store, threshold=20)
+
+    assert results[0].ok is True
+    assert store.get_stock("Phoenix 0.8", "Royal Blue")["R1-KELTRON"] == 10
+    movements = store.list_movements()
+    assert len(movements) == 1
+    assert movements[0]["remarks"] == ""
+
+
+def test_parse_csv_with_remarks_column_returns_rows_including_remarks():
+    csv_text = (
+        "product,variant,quantity,shop,remarks\n"
+        "Phoenix 0.8,Royal Blue,10,R1-KELTRON,invoice #42\n"
+        "Mayur E60 0.8,Design 12,5,R2-ALAM,\n"
+    )
+
+    rows, error = bulk_entry.parse_csv(_file(csv_text))
+
+    assert error is None
+    assert rows == [
+        {
+            "product": "Phoenix 0.8",
+            "variant": "Royal Blue",
+            "quantity": "10",
+            "shop": "R1-KELTRON",
+            "remarks": "invoice #42",
+        },
+        {
+            "product": "Mayur E60 0.8",
+            "variant": "Design 12",
+            "quantity": "5",
+            "shop": "R2-ALAM",
+            "remarks": "",
+        },
+    ]
+
+
+def test_parse_csv_with_remarks_column_applies_and_logs_movement(store):
+    csv_text = (
+        "product,variant,quantity,shop,remarks\n"
+        "Phoenix 0.8,Royal Blue,10,R1-KELTRON,invoice #42\n"
+    )
+
+    rows, error = bulk_entry.parse_csv(_file(csv_text))
+    assert error is None
+
+    results = bulk_entry.apply_batch(rows, store, threshold=20)
+
+    assert results[0].ok is True
+    movements = store.list_movements()
+    assert len(movements) == 1
+    assert movements[0]["remarks"] == "invoice #42"

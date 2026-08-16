@@ -171,7 +171,9 @@ def _not_in_catalog_message(item_text: str, store, rows: Optional[List[Dict]] = 
     return msg
 
 
-def apply_command(command, store, threshold: int = DEFAULT_LOW_STOCK_THRESHOLD) -> Result:
+def apply_command(
+    command, store, threshold: int = DEFAULT_LOW_STOCK_THRESHOLD, comment: str = ""
+) -> Result:
     """Validate and apply a parsed Command against `store`. This is the single
     place stock rules live: catalog membership, sufficient stock, atomic delta
     application, and low-stock flagging."""
@@ -259,6 +261,17 @@ def apply_command(command, store, threshold: int = DEFAULT_LOW_STOCK_THRESHOLD) 
         # The write above already succeeded, so from here on a store failure
         # means we can't fully confirm/enrich the reply - never re-report the
         # change itself as failed once it has actually been applied.
+
+        # Best-effort movement log, same "never undo/fail an already-applied
+        # update over it" treatment as the low-stock check below - the stock
+        # update is the source of truth, the log is a nice-to-have on top.
+        try:
+            store.log_movement(
+                product, variant, command.shop, command.type, command.quantity, new_qty, comment
+            )
+        except Exception:
+            pass
+
         verb = "Sold" if command.type == "sell" else "Added"
         try:
             updated_row = store.get_stock(product, variant)

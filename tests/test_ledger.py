@@ -315,3 +315,94 @@ def test_apply_command_unresolved_item_fetches_stock_only_once(store):
     assert result.ok is False
     assert "Did you mean" in result.message
     assert spy.get_all_stock_calls == 1
+
+
+# ---------------------------------------------------------------------------
+# Movement logging
+# ---------------------------------------------------------------------------
+
+
+def test_successful_sell_writes_exactly_one_movement_entry(store):
+    store.seed_item("Phoenix 0.8", "Royal Blue")
+    store.update_stock("Phoenix 0.8", "Royal Blue", "R1-KELTRON", 10)
+
+    cmd = parse_message("sell 5m Royal Blue Phoenix 0.8, R1-KELTRON")
+    result = ledger.apply_command(cmd, store)
+
+    assert result.ok is True
+    movements = store.list_movements()
+    assert len(movements) == 1
+    entry = movements[0]
+    assert entry["product"] == "Phoenix 0.8"
+    assert entry["variant"] == "Royal Blue"
+    assert entry["shop"] == "R1-KELTRON"
+    assert entry["type"] == "sell"
+    assert entry["quantity"] == 5
+    assert entry["balance"] == 5
+    assert entry["remarks"] == ""
+    assert entry["timestamp"]
+    assert entry["timestamp"].endswith("+05:30")  # IST offset
+
+
+def test_successful_add_writes_exactly_one_movement_entry_with_remarks_passthrough(store):
+    store.seed_item("Phoenix 0.8", "Royal Blue")
+
+    cmd = parse_message("add 20m Royal Blue Phoenix 0.8, R2-ALAM")
+    result = ledger.apply_command(cmd, store, comment="from invoice #99")
+
+    assert result.ok is True
+    movements = store.list_movements()
+    assert len(movements) == 1
+    entry = movements[0]
+    assert entry["product"] == "Phoenix 0.8"
+    assert entry["variant"] == "Royal Blue"
+    assert entry["shop"] == "R2-ALAM"
+    assert entry["type"] == "add"
+    assert entry["quantity"] == 20
+    assert entry["balance"] == 20
+    assert entry["remarks"] == "from invoice #99"
+
+
+def test_query_command_writes_no_movement_entry(store):
+    store.seed_item("Phoenix 0.8", "Royal Blue")
+    store.update_stock("Phoenix 0.8", "Royal Blue", "R1-KELTRON", 7)
+
+    cmd = parse_message("stock Royal Blue Phoenix 0.8")
+    result = ledger.apply_command(cmd, store)
+
+    assert result.ok is True
+    assert store.list_movements() == []
+
+
+def test_failed_sell_writes_no_movement_entry(store):
+    store.seed_item("Phoenix 0.8", "Royal Blue")
+    store.update_stock("Phoenix 0.8", "Royal Blue", "R1-KELTRON", 5)
+
+    cmd = parse_message("sell 50m Royal Blue Phoenix 0.8, R1-KELTRON")
+    result = ledger.apply_command(cmd, store)
+
+    assert result.ok is False
+    assert store.list_movements() == []
+
+
+def test_log_movement_failure_does_not_affect_reported_success(store):
+    """Same fire-and-forget treatment as the existing low-stock check: a
+    store.log_movement failure must never turn an already-applied sell/add
+    into a reported failure."""
+    store.seed_item("Phoenix 0.8", "Royal Blue")
+    store.update_stock("Phoenix 0.8", "Royal Blue", "R1-KELTRON", 10)
+
+    class _BoomOnLogMovement:
+        def __getattr__(self, name):
+            return getattr(store, name)
+
+        def log_movement(self, *args, **kwargs):
+            raise RuntimeError("movements sheet unreachable")
+
+    cmd = parse_message("sell 5m Royal Blue Phoenix 0.8, R1-KELTRON")
+    result = ledger.apply_command(cmd, _BoomOnLogMovement())
+
+    assert result.ok is True
+    assert "New balance" in result.message
+    # the stock change itself was still applied
+    assert store.get_stock("Phoenix 0.8", "Royal Blue")["R1-KELTRON"] == 5

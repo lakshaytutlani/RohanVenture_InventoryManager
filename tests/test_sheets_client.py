@@ -8,7 +8,7 @@ sys.path.insert(0, os.path.abspath(os.path.join(os.path.dirname(__file__), "..")
 
 import pytest
 
-from sheets_client import STOCK_HEADERS, GoogleSheetsStore, SheetsAPIError
+from sheets_client import STOCK_HEADERS, GoogleSheetsStore, InMemoryStore, SheetsAPIError
 
 # These tests exercise GoogleSheetsStore's logic in isolation from real
 # gspread/network calls: GoogleSheetsStore.__init__ requires live credentials,
@@ -17,13 +17,14 @@ from sheets_client import STOCK_HEADERS, GoogleSheetsStore, SheetsAPIError
 # (get_all_records/append_row/row_values). No network access required.
 
 
-def _make_store(stock_ws=None, reorder_ws=None):
+def _make_store(stock_ws=None, reorder_ws=None, movements_ws=None):
     store = GoogleSheetsStore.__new__(GoogleSheetsStore)
     store._gspread = MagicMock()
     store._spreadsheet = MagicMock()
     store._lock = threading.Lock()
     store._stock_ws = stock_ws if stock_ws is not None else MagicMock()
     store._reorder_ws = reorder_ws if reorder_ws is not None else MagicMock()
+    store._movements_ws = movements_ws if movements_ws is not None else MagicMock()
     return store
 
 
@@ -175,3 +176,211 @@ def test_seed_item_locks_check_then_act_against_concurrent_duplicate_add():
 
     assert results.count(True) == 1
     assert ws.append_calls == 1
+
+
+# ---------------------------------------------------------------------------
+# Movement log - log_movement / list_movements (InMemoryStore)
+# ---------------------------------------------------------------------------
+
+
+def test_in_memory_log_movement_and_list_movements_round_trip():
+    store = InMemoryStore()
+    store.seed_item("Phoenix 0.8", "Royal Blue")
+
+    store.log_movement("Phoenix 0.8", "Royal Blue", "R1-KELTRON", "add", 10, 10, "invoice #42")
+
+    movements = store.list_movements()
+    assert len(movements) == 1
+    entry = movements[0]
+    assert entry["product"] == "Phoenix 0.8"
+    assert entry["variant"] == "Royal Blue"
+    assert entry["shop"] == "R1-KELTRON"
+    assert entry["type"] == "add"
+    assert entry["quantity"] == 10
+    assert entry["balance"] == 10
+    assert entry["remarks"] == "invoice #42"
+    assert entry["timestamp"]  # non-empty ISO 8601 timestamp
+    assert entry["timestamp"].endswith("+05:30")  # IST offset
+
+
+def test_in_memory_log_movement_defaults_remarks_to_empty_string():
+    store = InMemoryStore()
+    store.log_movement("Phoenix 0.8", "Royal Blue", "R1-KELTRON", "sell", 5, 0)
+
+    movements = store.list_movements()
+    assert movements[0]["remarks"] == ""
+
+
+def test_in_memory_list_movements_returns_entries_in_append_order():
+    store = InMemoryStore()
+    store.log_movement("Phoenix 0.8", "Royal Blue", "R1-KELTRON", "add", 10, 10)
+    store.log_movement("Phoenix 0.8", "Royal Blue", "R2-ALAM", "sell", 3, 7)
+
+    movements = store.list_movements()
+    assert [m["type"] for m in movements] == ["add", "sell"]
+
+
+# ---------------------------------------------------------------------------
+# Movement log - log_movement / list_movements (GoogleSheetsStore)
+# ---------------------------------------------------------------------------
+
+
+def test_google_log_movement_appends_row_with_expected_columns():
+    ws = MagicMock()
+    store = _make_store(movements_ws=ws)
+
+    store.log_movement("Phoenix 0.8", "Royal Blue", "R1-KELTRON", "add", 10, 25, "invoice #42")
+
+    ws.append_row.assert_called_once()
+    (row,) = ws.append_row.call_args[0]
+    # [timestamp, product, variant, shop, type, quantity, balance, remarks]
+    assert row[1:] == ["Phoenix 0.8", "Royal Blue", "R1-KELTRON", "add", 10, 25, "invoice #42"]
+    assert row[0]  # non-empty timestamp
+    assert row[0].endswith("+05:30")  # IST offset
+
+
+def test_google_log_movement_defaults_remarks_to_empty_string():
+    ws = MagicMock()
+    store = _make_store(movements_ws=ws)
+
+    store.log_movement("Phoenix 0.8", "Royal Blue", "R1-KELTRON", "sell", 5, 0)
+
+    (row,) = ws.append_row.call_args[0]
+    assert row[-1] == ""
+
+
+def test_google_list_movements_maps_records_to_expected_shape():
+    ws = MagicMock()
+    ws.get_all_records.return_value = [
+        {
+            "Timestamp": "2026-08-16T10:00:00+05:30",
+            "Product": "Phoenix 0.8",
+            "Variant": "Royal Blue",
+            "Shop": "R1-KELTRON",
+            "Type": "add",
+            "Quantity": 10,
+            "Balance": 25,
+            "Remarks": "invoice #42",
+        }
+    ]
+    store = _make_store(movements_ws=ws)
+
+    movements = store.list_movements()
+
+    assert movements == [
+        {
+            "timestamp": "2026-08-16T10:00:00+05:30",
+            "product": "Phoenix 0.8",
+            "variant": "Royal Blue",
+            "shop": "R1-KELTRON",
+            "type": "add",
+            "quantity": 10,
+            "balance": 25,
+            "remarks": "invoice #42",
+        }
+    ]
+
+
+def test_google_list_movements_returns_entries_in_append_order():
+    ws = MagicMock()
+    ws.get_all_records.return_value = [
+        {
+            "Timestamp": "2026-08-16T10:00:00+05:30",
+            "Product": "Phoenix 0.8",
+            "Variant": "Royal Blue",
+            "Shop": "R1-KELTRON",
+            "Type": "add",
+            "Quantity": 10,
+            "Balance": 10,
+            "Remarks": "",
+        },
+        {
+            "Timestamp": "2026-08-16T10:05:00+05:30",
+            "Product": "Phoenix 0.8",
+            "Variant": "Royal Blue",
+            "Shop": "R2-ALAM",
+            "Type": "sell",
+            "Quantity": 3,
+            "Balance": 7,
+            "Remarks": "",
+        },
+    ]
+    store = _make_store(movements_ws=ws)
+
+    movements = store.list_movements()
+
+    assert [m["type"] for m in movements] == ["add", "sell"]
+
+
+def test_google_log_movement_failure_does_not_affect_already_applied_update_stock():
+    """Per the spec's fire-and-forget design: log_movement can fail on its own
+    without touching the stock update that already succeeded. This exercises
+    the two calls independently at the store level - update_stock's result
+    is unaffected by a subsequent log_movement raising."""
+    stock_ws = MagicMock()
+    stock_ws.get_all_records.return_value = [
+        {"Product": "Phoenix 0.8", "Variant": "Royal Blue", "R1-KELTRON": 5, "R2-ALAM": 0, "R3": 0}
+    ]
+    movements_ws = MagicMock()
+    movements_ws.append_row.side_effect = Exception("sheets API error")
+    store = _make_store(stock_ws=stock_ws, movements_ws=movements_ws)
+
+    new_qty = store.update_stock("Phoenix 0.8", "Royal Blue", "R1-KELTRON", 5)
+    assert new_qty == 10  # the update itself succeeded
+
+    with pytest.raises(SheetsAPIError):
+        store.log_movement("Phoenix 0.8", "Royal Blue", "R1-KELTRON", "add", 5, 10)
+
+    # the stock update is unaffected by the log_movement failure
+    assert new_qty == 10
+
+
+# ---------------------------------------------------------------------------
+# Movements worksheet header validation
+# ---------------------------------------------------------------------------
+
+
+def test_validate_movements_headers_raises_clear_error_on_mismatch():
+    from sheets_client import MOVEMENTS_HEADERS
+
+    ws = MagicMock()
+    ws.row_values.return_value = ["Timestamp", "Product", "Variant", "Shop", "Type", "Quantity", "Remarks"]
+    store = _make_store(movements_ws=ws)
+
+    with pytest.raises(SheetsAPIError) as exc_info:
+        store._validate_movements_headers()
+
+    message = str(exc_info.value)
+    assert "headers" in message.lower()
+    assert "migration" in message.lower()
+
+
+def test_validate_movements_headers_passes_when_matching():
+    from sheets_client import MOVEMENTS_HEADERS
+
+    ws = MagicMock()
+    ws.row_values.return_value = list(MOVEMENTS_HEADERS)
+    store = _make_store(movements_ws=ws)
+
+    store._validate_movements_headers()  # should not raise
+
+
+# ---------------------------------------------------------------------------
+# Graceful startup when the Movements worksheet setup fails
+# ---------------------------------------------------------------------------
+
+
+def test_log_movement_raises_when_movements_worksheet_is_none():
+    store = _make_store(movements_ws=None)
+    store._movements_ws = None
+
+    with pytest.raises(SheetsAPIError):
+        store.log_movement("Phoenix 0.8", "Royal Blue", "R1-KELTRON", "add", 5, 5)
+
+
+def test_list_movements_raises_when_movements_worksheet_is_none():
+    store = _make_store(movements_ws=None)
+    store._movements_ws = None
+
+    with pytest.raises(SheetsAPIError):
+        store.list_movements()

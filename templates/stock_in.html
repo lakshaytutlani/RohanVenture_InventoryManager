@@ -163,11 +163,12 @@
         <table id="rows-table">
           <thead>
             <tr>
-              <th style="width: 28%">Product</th>
-              <th style="width: 22%">Variant</th>
-              <th style="width: 15%">Quantity</th>
-              <th style="width: 20%">Shop</th>
-              <th style="width: 15%"></th>
+              <th style="width: 22%">Product</th>
+              <th style="width: 18%">Variant</th>
+              <th style="width: 12%">Quantity</th>
+              <th style="width: 16%">Shop</th>
+              <th style="width: 20%">Remarks</th>
+              <th style="width: 12%"></th>
             </tr>
           </thead>
           <tbody id="rows-body"></tbody>
@@ -183,7 +184,7 @@
       <h2>Or upload a CSV</h2>
       <form id="csv-form" autocomplete="off">
         <input type="file" name="csv_file" id="csv-file" accept=".csv,text/csv">
-        <div class="csv-hint">Header row must be exactly: <code>product,variant,quantity,shop</code></div>
+        <div class="csv-hint">Header row must be <code>product,variant,quantity,shop</code> with an optional trailing <code>remarks</code> column (i.e. <code>product,variant,quantity,shop,remarks</code>).</div>
         <div class="csv-hint">Shop column accepts {% for shop in shops %}<code>{{ shop }}</code>{% if not loop.last %} / {% endif %}{% endfor %} (case and surrounding spaces don't matter, e.g. lowercase works too).</div>
         <div class="toolbar">
           <button type="submit" id="submit-csv">Upload CSV</button>
@@ -220,6 +221,7 @@
             ${shopOptionsHtml}
           </select>
         </td>
+        <td><input type="text" class="f-remarks" placeholder="optional"></td>
         <td class="row-actions"><button type="button" class="remove-row">Remove</button></td>
       `;
       tr.querySelector(".remove-row").addEventListener("click", () => {
@@ -271,7 +273,8 @@
         div.className = "result-row " + (r.ok ? "applied" : "rejected");
         const label = r.ok ? "Applied" : "Rejected";
         const rowDesc = `${r.row.quantity || ""} x ${r.row.product || ""} ${r.row.variant || ""} @ ${r.row.shop || ""}`.trim();
-        div.textContent = `Row ${r.index}: ${label} - ${rowDesc} - ${r.message}`;
+        const remarksSuffix = r.row.remarks ? ` (remarks: ${r.row.remarks})` : "";
+        div.textContent = `Row ${r.index}: ${label} - ${rowDesc}${remarksSuffix} - ${r.message}`;
         resultsEl.appendChild(div);
       });
     }
@@ -311,7 +314,8 @@
         variant: tr.querySelector(".f-variant").value.trim(),
         quantity: tr.querySelector(".f-quantity").value.trim(),
         shop: tr.querySelector(".f-shop").value,
-      })).filter((r) => r.product || r.variant || r.quantity);
+        remarks: tr.querySelector(".f-remarks").value.trim(),
+      })).filter((r) => r.product || r.variant || r.quantity || r.remarks);
 
       if (rows.length === 0) {
         renderResults({ ok: false, error: "Add at least one row before submitting." });
