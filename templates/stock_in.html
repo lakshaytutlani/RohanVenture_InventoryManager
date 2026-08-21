@@ -12,8 +12,9 @@
       --bg-elevated-2: #1f1f24;
       --text: #f5f1ea;
       --text-muted: #a39c92;
-      --accent: #e0231f;
-      --accent-hover: #ff3630;
+      --accent: #FFBD58;
+      --accent-hover: #ffc978;
+      --accent-text: #1a1409;
       --border: #2a2a30;
       --success-bg: #16321f;
       --success-border: #2f6b3f;
@@ -56,7 +57,7 @@
       padding: 6px 14px;
       border-radius: 14px;
     }
-    nav a:hover { background: var(--accent); border-color: var(--accent); color: #fff; }
+    nav a:hover { background: var(--accent); border-color: var(--accent); color: var(--accent-text); }
     nav form.logout-form { display: inline; margin: 0; }
     nav button.logout-btn {
       color: var(--text-muted);
@@ -69,7 +70,7 @@
       border-radius: 14px;
       cursor: pointer;
     }
-    nav button.logout-btn:hover { background: var(--accent); border-color: var(--accent); color: #fff; }
+    nav button.logout-btn:hover { background: var(--accent); border-color: var(--accent); color: var(--accent-text); }
     main {
       max-width: 900px;
       margin: 0 auto;
@@ -119,7 +120,7 @@
       border-radius: 20px;
       border: none;
       background: var(--accent);
-      color: #fff;
+      color: var(--accent-text);
       font-size: 14px;
       font-weight: 700;
       cursor: pointer;
