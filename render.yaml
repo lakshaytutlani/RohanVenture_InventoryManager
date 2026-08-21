@@ -15,3 +15,7 @@ services:
         value: "20"
       - key: FLASK_DEBUG
         value: "0"
+      - key: APP_PASSWORD
+        sync: false
+      - key: SECRET_KEY
+        generateValue: true
