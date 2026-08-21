@@ -8,9 +8,10 @@ without touching the logic underneath (see README.md / spec Design Notes).
 """
 
 import os
+import time
 
 from dotenv import load_dotenv
-from flask import Flask, jsonify, render_template, request
+from flask import Flask, Response, jsonify, render_template, request
 
 import analytics
 import bulk_entry
@@ -26,6 +27,27 @@ app = Flask(__name__)
 # with bulk_entry.MAX_ROWS bounding CSV row counts - guards against
 # unbounded input rather than accepting arbitrarily long text.
 MAX_VARIANT_LENGTH = 200
+
+# Same "guard against unbounded input" precedent as MAX_VARIANT_LENGTH, applied
+# to the public contact form's fields.
+MAX_NAME_LENGTH = 100
+MAX_PHONE_LENGTH = 20
+MAX_REQUIREMENTS_LENGTH = 1000
+
+# Minimum count of digit characters (after stripping spaces/dashes/parens/
+# plus-signs) for a phone value to be considered plausible. Deliberately
+# loose - not tied to any specific country-code format, just "looks like it
+# has a real number's worth of digits in it".
+MIN_PHONE_DIGITS = 7
+
+# Best-effort, in-memory per-IP rate limit for POST /contact: maps IP address
+# -> timestamp of its last accepted submission attempt. Module-level (not
+# per-request) so it persists across requests within this process. This is
+# intentionally simple (no external dependency, not shared across multiple
+# app processes/workers) - fine for a low-traffic pilot, not meant to be
+# bulletproof spam protection.
+CONTACT_RATE_LIMIT_SECONDS = 30
+_contact_last_submission: dict = {}
 
 try:
     LOW_STOCK_THRESHOLD = int(
@@ -75,8 +97,156 @@ store = _build_store()
 
 
 @app.route("/")
+def about():
+    """Public About page - real business info, no auth required. Replaces
+    the old root (the internal chat tool moved to /chat - see index() below).
+    Per spec Boundaries: this route itself never touches the store; only the
+    contact form's POST /contact does."""
+    return render_template("about.html")
+
+
+@app.route("/chat")
 def index():
     return render_template("chat.html")
+
+
+@app.route("/contact", methods=["POST"])
+def contact():
+    """Public contact-form submission from the About page. Requires name and
+    phone (requirements optional); rejected client- and server-side if
+    either required field is blank, with nothing recorded (per spec I/O
+    matrix). Unlike /message's fire-and-forget store.log_movement() calls in
+    ledger.py, a store.log_contact() failure here is NOT swallowed - the
+    visitor must see a clear error rather than a false confirmation (per
+    spec Design Notes).
+
+    Also carries two cheap, dependency-free anti-spam checks ahead of the
+    real validation: a honeypot field (bots that blindly fill every field
+    trip it; real visitors never see it) and a per-IP rate limit."""
+    payload = request.get_json(silent=True)
+    if payload is None:
+        payload = request.form
+    elif not hasattr(payload, "get"):
+        # A syntactically valid JSON body that isn't an object (e.g. a bare
+        # array or string) has no fields to read - treat it the same as a
+        # missing payload rather than raising AttributeError on .get().
+        payload = {}
+
+    name = ""
+    phone = ""
+    requirements = ""
+    honeypot = ""
+    if payload:
+        raw_name = payload.get("name") if hasattr(payload, "get") else None
+        raw_phone = payload.get("phone") if hasattr(payload, "get") else None
+        raw_requirements = payload.get("requirements") if hasattr(payload, "get") else None
+        # "website"/"company" honeypot field: styled off-screen in
+        # about.html, so a real visitor never sees or fills it in.
+        raw_honeypot = payload.get("website") if hasattr(payload, "get") else None
+        if isinstance(raw_name, str):
+            name = raw_name.strip()
+        if isinstance(raw_phone, str):
+            phone = raw_phone.strip()
+        if isinstance(raw_requirements, str):
+            requirements = raw_requirements.strip()
+        if isinstance(raw_honeypot, str):
+            honeypot = raw_honeypot.strip()
+
+    if honeypot:
+        # Bot filled a field real visitors never see. Respond as if it
+        # succeeded (so the bot doesn't learn anything useful and adjust),
+        # but never actually call store.log_contact().
+        return jsonify({"ok": True, "message": "Thanks - we'll be in touch shortly."})
+
+    ip = request.remote_addr or "unknown"
+    now = time.monotonic()
+    last_submission = _contact_last_submission.get(ip)
+    if last_submission is not None and (now - last_submission) < CONTACT_RATE_LIMIT_SECONDS:
+        return jsonify(
+            {
+                "ok": False,
+                "error": "Please wait a moment before submitting again.",
+            }
+        ), 429
+
+    if not name or not phone:
+        return jsonify(
+            {"ok": False, "error": "Name and phone are both required."}
+        ), 400
+
+    if len(name) > MAX_NAME_LENGTH:
+        return jsonify(
+            {
+                "ok": False,
+                "error": f"Name is too long (max {MAX_NAME_LENGTH} characters).",
+            }
+        ), 400
+    if len(phone) > MAX_PHONE_LENGTH:
+        return jsonify(
+            {
+                "ok": False,
+                "error": f"Phone is too long (max {MAX_PHONE_LENGTH} characters).",
+            }
+        ), 400
+    if len(requirements) > MAX_REQUIREMENTS_LENGTH:
+        return jsonify(
+            {
+                "ok": False,
+                "error": f"Requirements text is too long (max {MAX_REQUIREMENTS_LENGTH} characters).",
+            }
+        ), 400
+
+    # Light phone sanity check: count digit characters only (spaces, dashes,
+    # parens, and plus-signs don't count either way), without requiring any
+    # specific country-code pattern - just "looks like it has a real
+    # number's worth of digits".
+    digit_count = sum(1 for ch in phone if ch.isdigit())
+    if digit_count < MIN_PHONE_DIGITS:
+        return jsonify(
+            {
+                "ok": False,
+                "error": "Phone number doesn't look valid - please include enough digits.",
+            }
+        ), 400
+
+    # Record the submission attempt against the rate limit only once we know
+    # it's a genuine (non-honeypot) attempt reaching this point - so retries
+    # after a validation error don't get penalized before they've even had a
+    # chance to fix their input... but still count immediately before the
+    # store call, so a burst of otherwise-valid requests is throttled.
+    _contact_last_submission[ip] = now
+
+    try:
+        store.log_contact(name, phone, requirements)
+    except Exception:
+        app.logger.exception("Unexpected error handling /contact")
+        return jsonify(
+            {
+                "ok": False,
+                "error": "Sorry, we couldn't submit that just now. Please try again.",
+            }
+        ), 500
+
+    return jsonify({"ok": True, "message": "Thanks - we'll be in touch shortly."})
+
+
+@app.route("/robots.txt")
+def robots_txt():
+    """Interim mitigation while /chat and the other internal tool routes have
+    no auth gate (a real password gate is a separate upcoming spec): tell
+    well-behaved crawlers not to index the internal pages, while still
+    allowing the public About page (`/`) to be indexed."""
+    lines = [
+        "User-agent: *",
+        "Allow: /$",
+        "Disallow: /chat",
+        "Disallow: /dashboard",
+        "Disallow: /catalog",
+        "Disallow: /stock-in",
+        "Disallow: /analytics",
+        "Disallow: /api/",
+    ]
+    return Response("\n".join(lines) + "\n", mimetype="text/plain")
 
 
 @app.route("/message", methods=["POST"])

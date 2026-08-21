@@ -24,13 +24,348 @@ def client():
     seed(store)
     flask_app_module.store = store
     flask_app_module.app.config.update(TESTING=True)
+    # Reset the module-level per-IP contact rate limiter between tests -
+    # otherwise two tests that both POST valid /contact data (the test
+    # client always uses the same remote_addr) would have the second one
+    # spuriously 429 if run within CONTACT_RATE_LIMIT_SECONDS of each other.
+    flask_app_module._contact_last_submission.clear()
     with flask_app_module.app.test_client() as test_client:
         yield test_client
 
 
-def test_index_returns_200(client):
+# ---------------------------------------------------------------------------
+# GET / (public About page) and GET /chat (moved chat UI)
+# ---------------------------------------------------------------------------
+
+
+def test_root_renders_about_page_with_no_auth(client):
     response = client.get("/")
+
     assert response.status_code == 200
+    html = response.get_data(as_text=True)
+    assert "Rohan Fabrics Pvt. Ltd." in html
+    assert "1989" in html
+    assert "2209/65, Abdul Aziz Rd" in html
+    assert "9899316016" in html
+    assert "Login" in html
+    assert 'href="/chat"' in html
+
+
+def test_root_does_not_render_chat_ui(client):
+    """/ must show the About page, not the old chat UI that used to live
+    here - a regression here would mean the route swap didn't happen."""
+    response = client.get("/")
+
+    html = response.get_data(as_text=True)
+    assert "Type a message..." not in html
+
+
+def test_chat_route_renders_same_chat_ui_as_before(client):
+    """/chat must behave exactly as / did before this change (same template,
+    same behavior) - per spec Acceptance Criteria."""
+    response = client.get("/chat")
+
+    assert response.status_code == 200
+    html = response.get_data(as_text=True)
+    assert "Stock Ledger" in html
+    assert 'id="chat-form"' in html
+
+
+def test_chat_route_message_endpoint_still_works_unchanged(client):
+    """The /message endpoint the chat UI posts to is untouched by the route
+    move - same behavior as before."""
+    flask_app_module.store.seed_item("Phoenix 0.8", "Royal Blue")
+    flask_app_module.store.update_stock("Phoenix 0.8", "Royal Blue", "R1-KELTRON", 10)
+
+    response = client.post(
+        "/message",
+        json={"text": "sell 5m Royal Blue Phoenix 0.8, R1-KELTRON"},
+    )
+
+    assert response.status_code == 200
+    assert response.get_json()["ok"] is True
+
+
+# ---------------------------------------------------------------------------
+# POST /contact
+# ---------------------------------------------------------------------------
+
+
+def test_contact_happy_path_records_lead_and_confirms(client):
+    response = client.post(
+        "/contact",
+        json={"name": "Ramesh Kumar", "phone": "9999999999", "requirements": "Seat covers"},
+    )
+
+    assert response.status_code == 200
+    data = response.get_json()
+    assert data["ok"] is True
+
+    contacts = flask_app_module.store.list_contacts()
+    assert len(contacts) == 1
+    assert contacts[0]["name"] == "Ramesh Kumar"
+    assert contacts[0]["phone"] == "9999999999"
+    assert contacts[0]["requirements"] == "Seat covers"
+    assert contacts[0]["timestamp"]
+
+
+def test_contact_requirements_optional(client):
+    response = client.post(
+        "/contact",
+        json={"name": "Ramesh Kumar", "phone": "9999999999"},
+    )
+
+    assert response.status_code == 200
+    assert response.get_json()["ok"] is True
+    assert flask_app_module.store.list_contacts()[0]["requirements"] == ""
+
+
+def test_contact_missing_name_rejected_with_nothing_recorded(client):
+    response = client.post(
+        "/contact",
+        json={"name": "", "phone": "9999999999"},
+    )
+
+    assert response.status_code == 400
+    data = response.get_json()
+    assert data["ok"] is False
+    assert data["error"]
+    assert flask_app_module.store.list_contacts() == []
+
+
+def test_contact_missing_phone_rejected_with_nothing_recorded(client):
+    response = client.post(
+        "/contact",
+        json={"name": "Ramesh Kumar", "phone": ""},
+    )
+
+    assert response.status_code == 400
+    data = response.get_json()
+    assert data["ok"] is False
+    assert flask_app_module.store.list_contacts() == []
+
+
+def test_contact_missing_both_fields_rejected(client):
+    response = client.post("/contact", json={})
+
+    assert response.status_code == 400
+    assert response.get_json()["ok"] is False
+    assert flask_app_module.store.list_contacts() == []
+
+
+def test_contact_store_unreachable_returns_clear_error_not_blank_page(client, monkeypatch):
+    """Per spec I/O matrix: if store.log_contact raises, the visitor sees a
+    clear error, not a blank/broken page - this must NOT be fire-and-forget
+    like the stock movement log."""
+
+    def _boom(*args, **kwargs):
+        raise RuntimeError("simulated store outage")
+
+    monkeypatch.setattr(flask_app_module.store, "log_contact", _boom)
+
+    response = client.post(
+        "/contact",
+        json={"name": "Ramesh Kumar", "phone": "9999999999"},
+    )
+
+    assert response.status_code == 500
+    data = response.get_json()
+    assert data["ok"] is False
+    assert data["error"]
+
+
+def test_contact_whitespace_only_name_treated_as_blank(client):
+    """Whitespace-only input must be caught by the server's .strip() logic,
+    not just literal empty-string input."""
+    response = client.post(
+        "/contact",
+        json={"name": "   ", "phone": "9999999999"},
+    )
+
+    assert response.status_code == 400
+    data = response.get_json()
+    assert data["ok"] is False
+    assert flask_app_module.store.list_contacts() == []
+
+
+def test_contact_whitespace_only_phone_treated_as_blank(client):
+    response = client.post(
+        "/contact",
+        json={"name": "Ramesh Kumar", "phone": "   "},
+    )
+
+    assert response.status_code == 400
+    data = response.get_json()
+    assert data["ok"] is False
+    assert flask_app_module.store.list_contacts() == []
+
+
+def test_contact_malformed_json_array_body_returns_400_not_crash(client):
+    """A syntactically valid JSON body that isn't an object (e.g. a bare
+    array) has no fields to read via .get() - must be handled gracefully as
+    a 400, not raise an unhandled AttributeError."""
+    response = client.post(
+        "/contact",
+        data="[1, 2, 3]",
+        content_type="application/json",
+    )
+
+    assert response.status_code == 400
+    data = response.get_json()
+    assert data["ok"] is False
+    assert flask_app_module.store.list_contacts() == []
+
+
+def test_contact_non_json_content_type_body_returns_400_not_crash(client):
+    """A body that isn't valid JSON and isn't form-encoded either must still
+    be handled gracefully."""
+    response = client.post(
+        "/contact",
+        data="not even json",
+        content_type="text/plain",
+    )
+
+    assert response.status_code == 400
+    data = response.get_json()
+    assert data["ok"] is False
+
+
+def test_contact_honeypot_filled_silently_ignored(client):
+    """A bot that fills the hidden 'website' honeypot field gets a
+    success-looking response, but nothing is actually recorded."""
+    response = client.post(
+        "/contact",
+        json={
+            "name": "Ramesh Kumar",
+            "phone": "9999999999",
+            "requirements": "",
+            "website": "http://spam.example.com",
+        },
+    )
+
+    assert response.status_code == 200
+    data = response.get_json()
+    assert data["ok"] is True
+    assert flask_app_module.store.list_contacts() == []
+
+
+def test_contact_rate_limit_rejects_rapid_resubmission_from_same_ip(client):
+    first = client.post(
+        "/contact",
+        json={"name": "Ramesh Kumar", "phone": "9999999999"},
+    )
+    assert first.status_code == 200
+    assert first.get_json()["ok"] is True
+
+    second = client.post(
+        "/contact",
+        json={"name": "Suresh Kumar", "phone": "8888888888"},
+    )
+
+    assert second.status_code == 429
+    data = second.get_json()
+    assert data["ok"] is False
+    assert data["error"]
+    # only the first submission was recorded
+    assert len(flask_app_module.store.list_contacts()) == 1
+
+
+def test_contact_name_too_long_rejected(client):
+    response = client.post(
+        "/contact",
+        json={"name": "x" * (flask_app_module.MAX_NAME_LENGTH + 1), "phone": "9999999999"},
+    )
+
+    assert response.status_code == 400
+    data = response.get_json()
+    assert data["ok"] is False
+    assert flask_app_module.store.list_contacts() == []
+
+
+def test_contact_phone_too_long_rejected(client):
+    response = client.post(
+        "/contact",
+        json={"name": "Ramesh Kumar", "phone": "9" * (flask_app_module.MAX_PHONE_LENGTH + 1)},
+    )
+
+    assert response.status_code == 400
+    data = response.get_json()
+    assert data["ok"] is False
+    assert flask_app_module.store.list_contacts() == []
+
+
+def test_contact_requirements_too_long_rejected(client):
+    response = client.post(
+        "/contact",
+        json={
+            "name": "Ramesh Kumar",
+            "phone": "9999999999",
+            "requirements": "x" * (flask_app_module.MAX_REQUIREMENTS_LENGTH + 1),
+        },
+    )
+
+    assert response.status_code == 400
+    data = response.get_json()
+    assert data["ok"] is False
+    assert flask_app_module.store.list_contacts() == []
+
+
+def test_contact_phone_without_enough_digits_rejected(client):
+    response = client.post(
+        "/contact",
+        json={"name": "Ramesh Kumar", "phone": "12-34"},
+    )
+
+    assert response.status_code == 400
+    data = response.get_json()
+    assert data["ok"] is False
+    assert flask_app_module.store.list_contacts() == []
+
+
+def test_contact_phone_with_formatting_characters_but_enough_digits_accepted(client):
+    """Phone check should be lenient about format - spaces/dashes/parens/plus
+    shouldn't count against the digit total, and a well-formed number should
+    still be accepted."""
+    response = client.post(
+        "/contact",
+        json={"name": "Ramesh Kumar", "phone": "+91 (98) 993-16016"},
+    )
+
+    assert response.status_code == 200
+    assert response.get_json()["ok"] is True
+
+
+# ---------------------------------------------------------------------------
+# GET /robots.txt
+# ---------------------------------------------------------------------------
+
+
+def test_robots_txt_disallows_internal_routes_but_allows_root(client):
+    response = client.get("/robots.txt")
+
+    assert response.status_code == 200
+    assert response.content_type.startswith("text/plain")
+    body = response.get_data(as_text=True)
+    assert "Disallow: /chat" in body
+    assert "Disallow: /dashboard" in body
+    assert "Disallow: /catalog" in body
+    assert "Disallow: /stock-in" in body
+    assert "Disallow: /analytics" in body
+    assert "Disallow: /api/" in body
+    assert "Allow: /" in body
+
+
+def test_internal_templates_have_noindex_meta_tag(client):
+    for path in ("/chat", "/dashboard", "/catalog", "/stock-in", "/analytics"):
+        response = client.get(path)
+        html = response.get_data(as_text=True)
+        assert 'name="robots" content="noindex, nofollow"' in html, path
+
+
+def test_about_page_has_no_noindex_meta_tag(client):
+    response = client.get("/")
+    html = response.get_data(as_text=True)
+    assert "noindex" not in html
 
 
 def test_message_sell_with_sufficient_stock_returns_confirmation(client):

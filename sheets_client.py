@@ -18,6 +18,12 @@ Sheet layout (created automatically by GoogleSheetsStore if missing):
   Balance | Remarks (append-only; one row per successful sell/add, written by
   log_movement()). Timestamps are IST (UTC+5:30), regardless of server
   location.
+- "Leads" tab: Timestamp | Name | Phone | Requirements (append-only; one row
+  per public contact-form submission, written by log_contact()). Same
+  worksheet setup/header-validation/locking pattern as Movements, but - per
+  the spec's Design Notes - callers must NOT treat log_contact() as
+  fire-and-forget the way ledger.py treats log_movement(): a failed contact
+  submission should visibly fail to the visitor.
 
 The catalog starts empty on a fresh Sheet - no auto-seeding. Items are added
 one at a time, by hand, via the /catalog "Add Item" page (StockStore.seed_item).
@@ -34,11 +40,13 @@ import ledger
 STOCK_WORKSHEET = "Stock"
 REORDER_WORKSHEET = "Reorder"
 MOVEMENTS_WORKSHEET = "Movements"
+LEADS_WORKSHEET = "Leads"
 STOCK_HEADERS = ["Product", "Variant"] + ledger.SHOPS
 REORDER_HEADERS = ["Product", "Variant", "Total", "Threshold"]
 MOVEMENTS_HEADERS = [
     "Timestamp", "Product", "Variant", "Shop", "Type", "Quantity", "Balance", "Remarks",
 ]
+LEADS_HEADERS = ["Timestamp", "Name", "Phone", "Requirements"]
 
 # IST is a fixed UTC+5:30 offset with no DST, so a plain datetime.timezone
 # covers it exactly - no external timezone library (e.g. zoneinfo/pytz)
@@ -111,6 +119,19 @@ class StockStore:
         history without touching this module again."""
         raise NotImplementedError
 
+    def log_contact(self, name: str, phone: str, requirements: str = "") -> None:
+        """Append a public contact-form lead (timestamp, name, phone,
+        requirements). Unlike log_movement, callers must NOT treat this as
+        fire-and-forget: a failed submission should visibly fail to the
+        visitor rather than being silently swallowed (per spec Design
+        Notes) - so this raises on any underlying failure instead of
+        returning a best-effort result."""
+        raise NotImplementedError
+
+    def list_contacts(self) -> List[Dict]:
+        """Return every lead ever logged, in append order."""
+        raise NotImplementedError
+
 
 class InMemoryStore(StockStore):
     """In-memory stand-in for the Google Sheet - same method signatures as
@@ -120,7 +141,13 @@ class InMemoryStore(StockStore):
     def __init__(self):
         self._rows: Dict[Tuple[str, str], Dict[str, float]] = {}
         self._lock = threading.Lock()
+        # Leads get their own lock, separate from _lock (which guards
+        # stock/movements): a burst of public contact-form submissions must
+        # never serialize behind, or block, unrelated internal stock
+        # operations, and vice versa.
+        self._leads_lock = threading.Lock()
         self._movements: List[Dict] = []
+        self._contacts: List[Dict] = []
 
     def seed_item(self, product: str, variant: str) -> bool:
         variant = variant.strip()
@@ -193,6 +220,20 @@ class InMemoryStore(StockStore):
         with self._lock:
             return [dict(entry) for entry in self._movements]
 
+    def log_contact(self, name: str, phone: str, requirements: str = "") -> None:
+        entry = {
+            "timestamp": _ist_timestamp(),
+            "name": name,
+            "phone": phone,
+            "requirements": requirements or "",
+        }
+        with self._leads_lock:
+            self._contacts.append(entry)
+
+    def list_contacts(self) -> List[Dict]:
+        with self._leads_lock:
+            return [dict(entry) for entry in self._contacts]
+
 
 class GoogleSheetsStore(StockStore):
     """Real gspread-backed store. Requires GOOGLE_SHEET_ID and a service
@@ -210,6 +251,11 @@ class GoogleSheetsStore(StockStore):
         client = gspread.authorize(creds)
         self._spreadsheet = client.open_by_key(sheet_id)
         self._lock = threading.Lock()
+        # Leads get their own lock, separate from _lock (which guards
+        # stock/movements): a burst of public contact-form submissions must
+        # never serialize behind, or block, unrelated internal stock
+        # operations, and vice versa.
+        self._leads_lock = threading.Lock()
         self._stock_ws = self._get_or_create_worksheet(STOCK_WORKSHEET, STOCK_HEADERS)
         self._validate_stock_headers()
         self._reorder_ws = self._get_or_create_worksheet(REORDER_WORKSHEET, REORDER_HEADERS)
@@ -228,6 +274,21 @@ class GoogleSheetsStore(StockStore):
                 f"unavailable until this is fixed: {exc}"
             )
             self._movements_ws = None
+        # Same graceful-startup treatment as Movements: a Leads tab setup
+        # failure shouldn't take down the whole app at startup. Unlike
+        # Movements though, log_contact()/list_contacts() being unavailable
+        # is NOT swallowed by their caller (per spec Design Notes, a
+        # contact-form submission must visibly fail to the visitor) - it's
+        # only __init__ that stays lenient here, same as Movements.
+        try:
+            self._leads_ws = self._get_or_create_worksheet(LEADS_WORKSHEET, LEADS_HEADERS)
+            self._validate_leads_headers()
+        except Exception as exc:
+            warnings.warn(
+                f"Could not set up the '{LEADS_WORKSHEET}' tab - contact-form submissions will be "
+                f"unavailable until this is fixed: {exc}"
+            )
+            self._leads_ws = None
 
     def _validate_stock_headers(self) -> None:
         """Guard against opening an *existing* Stock worksheet whose header
@@ -269,6 +330,24 @@ class GoogleSheetsStore(StockStore):
                 f"the expected schema (expected {MOVEMENTS_HEADERS}, found {actual_headers}) "
                 "- it may be from before the movement log schema changed; a manual "
                 "migration is needed."
+            )
+
+    def _validate_leads_headers(self) -> None:
+        """Same guard as `_validate_movements_headers`, but for the Leads tab
+        - catches a pre-existing sheet whose header row doesn't match the
+        expected schema with a clear error at startup instead of a confusing
+        KeyError deep inside log_contact()/list_contacts()."""
+        try:
+            actual_headers = self._leads_ws.row_values(1)
+        except Exception as exc:
+            raise SheetsAPIError(
+                f"Could not read the '{LEADS_WORKSHEET}' tab headers: {exc}"
+            ) from exc
+        if actual_headers != LEADS_HEADERS:
+            raise SheetsAPIError(
+                f"This Sheet's '{LEADS_WORKSHEET}' tab has headers that don't match "
+                f"the expected schema (expected {LEADS_HEADERS}, found {actual_headers}) "
+                "- a manual migration is needed."
             )
 
     def _get_or_create_worksheet(self, title: str, headers: List[str]):
@@ -417,6 +496,37 @@ class GoogleSheetsStore(StockStore):
                 "quantity": r.get("Quantity"),
                 "balance": r.get("Balance"),
                 "remarks": r.get("Remarks", ""),
+            }
+            for r in records
+        ]
+
+    def log_contact(self, name: str, phone: str, requirements: str = "") -> None:
+        if self._leads_ws is None:
+            raise SheetsAPIError(
+                f"The '{LEADS_WORKSHEET}' tab isn't available (setup failed at startup)."
+            )
+        timestamp = _ist_timestamp()
+        with self._leads_lock:
+            try:
+                self._leads_ws.append_row([timestamp, name, phone, requirements or ""])
+            except Exception as exc:
+                raise SheetsAPIError(f"Could not append to the leads sheet: {exc}") from exc
+
+    def list_contacts(self) -> List[Dict]:
+        if self._leads_ws is None:
+            raise SheetsAPIError(
+                f"The '{LEADS_WORKSHEET}' tab isn't available (setup failed at startup)."
+            )
+        try:
+            records = self._leads_ws.get_all_records()
+        except Exception as exc:
+            raise SheetsAPIError(f"Could not read the leads sheet: {exc}") from exc
+        return [
+            {
+                "timestamp": r.get("Timestamp"),
+                "name": r.get("Name"),
+                "phone": r.get("Phone"),
+                "requirements": r.get("Requirements", ""),
             }
             for r in records
         ]
