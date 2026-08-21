@@ -7,11 +7,26 @@ That split is what lets a future real WhatsApp webhook replace this file
 without touching the logic underneath (see README.md / spec Design Notes).
 """
 
+import functools
+import hashlib
+import hmac
 import os
+import secrets
 import time
 
 from dotenv import load_dotenv
-from flask import Flask, Response, jsonify, render_template, request
+from flask import (
+    Flask,
+    Response,
+    jsonify,
+    redirect,
+    render_template,
+    request,
+    session,
+    url_for,
+)
+from urllib.parse import urlparse
+from werkzeug.middleware.proxy_fix import ProxyFix
 
 import analytics
 import bulk_entry
@@ -22,6 +37,150 @@ from sheets_client import GoogleSheetsStore, InMemoryStore
 load_dotenv()
 
 app = Flask(__name__)
+
+# This app is deployed behind Render's reverse proxy. Without ProxyFix,
+# request.remote_addr sees Render's proxy IP for every visitor rather than
+# the real client IP, which would make the /login and /contact per-IP
+# throttles below effectively global (one burst from anyone would lock out
+# everyone). x_for=1 trusts exactly one proxy hop, matching Render's setup.
+app.wsgi_app = ProxyFix(app.wsgi_app, x_for=1)
+
+# Whether this process is running in local debug mode - computed here (not
+# just in the __main__ block below) so other startup config, like
+# SESSION_COOKIE_SECURE, can key off the same flag consistently.
+FLASK_DEBUG = os.environ.get("FLASK_DEBUG", "0") == "1"
+
+# Session cookie signing key. Falls back to a random value generated at
+# startup if SECRET_KEY isn't set - deliberately pilot-friendly (works
+# immediately with no setup), but that means every session is invalidated
+# on restart until it's set explicitly in the environment. See README.md.
+_secret_key = os.environ.get("SECRET_KEY")
+if not _secret_key:
+    app.logger.warning(
+        "SECRET_KEY env var not set - falling back to a randomly generated "
+        "key for this run. Sessions (including logins) will NOT survive a "
+        "restart until SECRET_KEY is set. See README.md."
+    )
+    _secret_key = secrets.token_hex(32)
+app.secret_key = _secret_key
+
+# The single shared password gating every internal route. Unlike
+# GOOGLE_SHEET_ID (which has an in-memory fallback for local pilot use),
+# there's no sensible fallback for a login gate with no password - refuse to
+# start rather than silently running unprotected or with a guessable default.
+APP_PASSWORD = os.environ.get("APP_PASSWORD")
+if not APP_PASSWORD:
+    raise SystemExit(
+        "APP_PASSWORD env var is not set. The login gate has no password to "
+        "check against, so refusing to start rather than serving the "
+        "internal tool unprotected. Set APP_PASSWORD in your environment "
+        "(see .env.example) and restart."
+    )
+
+app.config["SESSION_COOKIE_HTTPONLY"] = True
+app.config["SESSION_COOKIE_SAMESITE"] = "Lax"
+# Secure cookies require HTTPS - true in production (Render terminates TLS
+# in front of this app), but would break the login cookie when testing
+# locally over plain http://localhost. Skip only in local debug mode, using
+# the same FLASK_DEBUG check the rest of the app already relies on.
+app.config["SESSION_COOKIE_SECURE"] = not FLASK_DEBUG
+# Long-lived sessions so the accountant isn't logged out constantly - see
+# spec Design Notes.
+app.config["PERMANENT_SESSION_LIFETIME"] = 60 * 60 * 24 * 30  # 30 days
+
+# Same lightweight, module-level in-memory per-IP throttle pattern as
+# POST /contact's _contact_last_submission - maps IP -> timestamp of its
+# last *failed* login attempt. Not shared across processes/workers, not
+# meant to be bulletproof - fine for a low-traffic internal pilot.
+LOGIN_RATE_LIMIT_SECONDS = 30
+_login_last_failed_attempt: dict = {}
+
+# Upper bound on the per-IP rate-limit dicts below (this one and
+# _contact_last_submission) - each holds one entry per distinct IP ever
+# seen, forever, so without a cap they'd grow unboundedly over the life of
+# a long-running process. Not a real LRU, just "stop it from growing
+# forever" - fine for a low-traffic internal pilot.
+_MAX_RATE_LIMIT_ENTRIES = 1000
+
+
+def _record_rate_limit_entry(store_dict, key, value):
+    """Set store_dict[key] = value, first clearing the whole dict if it's
+    grown past _MAX_RATE_LIMIT_ENTRIES. Simplest possible bound - not a real
+    LRU - but enough to stop unbounded growth from distinct IPs over time."""
+    if len(store_dict) >= _MAX_RATE_LIMIT_ENTRIES:
+        store_dict.clear()
+    store_dict[key] = value
+
+
+def _password_hash(password):
+    """Hash of a password value, used to tie a session to the specific
+    APP_PASSWORD that was active when it was created (see
+    _is_session_valid) - not for storing/comparing the submitted login
+    password itself (that uses hmac.compare_digest directly against
+    APP_PASSWORD, see login())."""
+    return hashlib.sha256(password.encode()).hexdigest()
+
+
+def _is_session_valid():
+    """True only if this session was authenticated AND against the
+    APP_PASSWORD value currently configured. If APP_PASSWORD has been
+    rotated since this session was created (e.g. redeployed with a new env
+    var value), the stored pw_hash won't match the current one, and the
+    session is treated as invalid - same as never having logged in."""
+    return bool(session.get("authenticated")) and session.get("pw_hash") == _password_hash(
+        APP_PASSWORD
+    )
+
+
+def _is_safe_next_path(path):
+    """A `next` redirect target must be a relative path within this app, not
+    an open-redirect to an external URL - reject anything with a scheme or
+    network location (e.g. "https://evil.example.com", "//evil.example.com"),
+    and reject any backslash too: some browsers normalize a leading
+    backslash (e.g. "/\\evil.com") into a protocol-relative "//evil.com",
+    which would otherwise slip past the startswith("/")/urlparse checks
+    below."""
+    if not path or not path.startswith("/") or "\\" in path:
+        return False
+    parsed = urlparse(path)
+    return not parsed.scheme and not parsed.netloc
+
+
+def login_required(view=None, *, api=False):
+    """Gate a view function behind a valid session (see _is_session_valid).
+    Applied directly to each gated route's function (rather than a
+    before_request check against a set of path strings) so gating is
+    visible at the point of each route definition, and operates on the
+    actually-dispatched view rather than a raw request path - a future
+    route either has this decorator or it doesn't, not "did someone
+    remember to add it to a set somewhere else" (see
+    test_every_route_is_gated_or_explicitly_public in tests/test_app.py).
+
+    Page routes (api=False, the default) redirect to /login?next=<path>.
+    The three JSON API routes (api=True) return a 401 JSON body instead,
+    since they're fetch()-called from JS (chat.html, catalog.html,
+    stock_in.html) rather than full-page navigations, and a redirect body
+    wouldn't be handled by the calling JS as a page navigation."""
+
+    def decorator(f):
+        @functools.wraps(f)
+        def wrapped(*args, **kwargs):
+            if not _is_session_valid():
+                if api:
+                    return jsonify(
+                        {"ok": False, "error": "Not authenticated. Please log in."}
+                    ), 401
+                return redirect(url_for("login", next=request.path))
+            return f(*args, **kwargs)
+
+        # Marks this view as gated, for the route-completeness test to find
+        # via app.view_functions - see login_required's docstring above.
+        wrapped.__login_required__ = True
+        return wrapped
+
+    if view is not None:
+        return decorator(view)
+    return decorator
 
 # Upper bound on the free-text variant field in /api/catalog/add, consistent
 # with bulk_entry.MAX_ROWS bounding CSV row counts - guards against
@@ -106,8 +265,61 @@ def about():
 
 
 @app.route("/chat")
+@login_required
 def index():
     return render_template("chat.html")
+
+
+@app.route("/login", methods=["GET", "POST"])
+def login():
+    """Single shared-password login gate - see spec-internal-login-gate.md.
+    GET (and HEAD, which Flask auto-registers alongside GET and which must
+    be handled identically - a HEAD request must never fall through into
+    the POST-handling/throttle-consuming logic below) renders the form, or
+    redirects straight past it if already authenticated. POST checks the
+    password FIRST: a correct password always succeeds regardless of any
+    recent throttle state for this IP (a correct retry after one typo
+    should never be blocked); only a submission that is ALSO wrong gets
+    throttled, and only if a recent failure happened within the window."""
+    next_path = request.args.get("next") or request.form.get("next") or ""
+    if not _is_safe_next_path(next_path):
+        next_path = ""
+
+    if request.method in ("GET", "HEAD"):
+        if _is_session_valid():
+            return redirect(next_path or url_for("index"))
+        return render_template("login.html", error=None, next=next_path)
+
+    ip = request.remote_addr or "unknown"
+    now = time.monotonic()
+
+    submitted_password = request.form.get("password", "")
+    if submitted_password and hmac.compare_digest(submitted_password, APP_PASSWORD):
+        session["authenticated"] = True
+        session["pw_hash"] = _password_hash(APP_PASSWORD)
+        session.permanent = True
+        return redirect(next_path or url_for("index"))
+
+    last_failed = _login_last_failed_attempt.get(ip)
+    if last_failed is not None and (now - last_failed) < LOGIN_RATE_LIMIT_SECONDS:
+        return render_template(
+            "login.html",
+            error="Too many attempts. Please wait a moment and try again.",
+            next=next_path,
+        ), 429
+
+    _record_rate_limit_entry(_login_last_failed_attempt, ip, now)
+    return render_template(
+        "login.html",
+        error="Incorrect password.",
+        next=next_path,
+    ), 401
+
+
+@app.route("/logout", methods=["POST"])
+def logout():
+    session.clear()
+    return redirect(url_for("about"))
 
 
 @app.route("/contact", methods=["POST"])
@@ -214,7 +426,7 @@ def contact():
     # after a validation error don't get penalized before they've even had a
     # chance to fix their input... but still count immediately before the
     # store call, so a burst of otherwise-valid requests is throttled.
-    _contact_last_submission[ip] = now
+    _record_rate_limit_entry(_contact_last_submission, ip, now)
 
     try:
         store.log_contact(name, phone, requirements)
@@ -250,6 +462,7 @@ def robots_txt():
 
 
 @app.route("/message", methods=["POST"])
+@login_required(api=True)
 def message():
     payload = request.get_json(silent=True) or request.form
     text = ""
@@ -272,6 +485,7 @@ def message():
 
 
 @app.route("/dashboard")
+@login_required
 def dashboard():
     """Full stock balance across every catalog item, with low-stock rows
     flagged. Reuses store.get_all_stock() as-is - no stock-reading logic
@@ -314,6 +528,7 @@ def dashboard():
 
 
 @app.route("/analytics")
+@login_required
 def analytics_page():
     """Three all-time ranked lists (most received / fastest selling / longest
     in stock) computed from store.list_movements() + store.get_all_stock() -
@@ -351,6 +566,7 @@ def analytics_page():
 
 
 @app.route("/catalog")
+@login_required
 def catalog():
     """Catalog list + "Add Item" form. Catalog membership is whatever rows
     exist in the store right now (per spec Boundaries: "Catalog/variant
@@ -381,6 +597,7 @@ def catalog():
 
 
 @app.route("/api/catalog/add", methods=["POST"])
+@login_required(api=True)
 def api_catalog_add():
     """Add one (product, variant) pair to the catalog at 0 stock across all
     shops. `product` must be one of the 5 known names; `variant` is free
@@ -458,11 +675,13 @@ def api_catalog_add():
 
 
 @app.route("/stock-in")
+@login_required
 def stock_in():
     return render_template("stock_in.html", shops=ledger.SHOPS)
 
 
 @app.route("/api/stock-in", methods=["POST"])
+@login_required(api=True)
 def api_stock_in():
     """Accepts either a CSV file upload (field "csv_file") or a JSON body of
     `{"rows": [...]}`, applies the batch via bulk_entry.apply_batch, and
@@ -508,6 +727,5 @@ def api_stock_in():
 
 
 if __name__ == "__main__":
-    debug = os.environ.get("FLASK_DEBUG", "0") == "1"
     port = int(os.environ.get("PORT", 5000))
-    app.run(debug=debug, port=port)
+    app.run(debug=FLASK_DEBUG, port=port)

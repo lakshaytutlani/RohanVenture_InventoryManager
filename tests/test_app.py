@@ -5,6 +5,12 @@ import sys
 
 sys.path.insert(0, os.path.abspath(os.path.join(os.path.dirname(__file__), "..")))
 
+# app.py refuses to start without APP_PASSWORD set (the login gate has
+# nothing to check against otherwise) - must be set before `import app`
+# below. Tests reference this exact value via TEST_APP_PASSWORD.
+TEST_APP_PASSWORD = "test-password-for-pytest"
+os.environ.setdefault("APP_PASSWORD", TEST_APP_PASSWORD)
+
 import pytest
 
 import analytics
@@ -15,20 +21,45 @@ from seed_catalog import seed
 from sheets_client import InMemoryStore
 
 
-@pytest.fixture
-def client():
-    """Flask test client wired to a fresh, empty InMemoryStore, never a real
-    Google Sheet - keeps this test offline like test_parser/test_ledger. The
-    real catalog starts empty; tests seed only the specific items they need."""
+def _reset_store_and_rate_limits():
     store = InMemoryStore()
     seed(store)
     flask_app_module.store = store
     flask_app_module.app.config.update(TESTING=True)
-    # Reset the module-level per-IP contact rate limiter between tests -
-    # otherwise two tests that both POST valid /contact data (the test
-    # client always uses the same remote_addr) would have the second one
-    # spuriously 429 if run within CONTACT_RATE_LIMIT_SECONDS of each other.
+    # Reset the module-level per-IP rate limiters between tests - otherwise
+    # two tests that both hit the same throttled endpoint (the test client
+    # always uses the same remote_addr) would have the second one
+    # spuriously throttled if run within the rate-limit window of each
+    # other.
     flask_app_module._contact_last_submission.clear()
+    flask_app_module._login_last_failed_attempt.clear()
+    return store
+
+
+@pytest.fixture
+def client():
+    """Flask test client wired to a fresh, empty InMemoryStore, never a real
+    Google Sheet - keeps this test offline like test_parser/test_ledger. The
+    real catalog starts empty; tests seed only the specific items they need.
+
+    Pre-authenticated (session set directly, bypassing the actual /login
+    POST) so existing tests that exercise the gated routes' own behavior
+    don't have to additionally deal with the login gate - the gate itself is
+    covered separately via `anon_client` below."""
+    _reset_store_and_rate_limits()
+    with flask_app_module.app.test_client() as test_client:
+        with test_client.session_transaction() as sess:
+            sess["authenticated"] = True
+            sess["pw_hash"] = flask_app_module._password_hash(TEST_APP_PASSWORD)
+        yield test_client
+
+
+@pytest.fixture
+def anon_client():
+    """Same as `client`, but with no session set - for exercising the login
+    gate itself (redirects when unauthenticated, /login, /logout, and
+    confirming the public routes stay reachable with no session)."""
+    _reset_store_and_rate_limits()
     with flask_app_module.app.test_client() as test_client:
         yield test_client
 
@@ -38,8 +69,8 @@ def client():
 # ---------------------------------------------------------------------------
 
 
-def test_root_renders_about_page_with_no_auth(client):
-    response = client.get("/")
+def test_root_renders_about_page_with_no_auth(anon_client):
+    response = anon_client.get("/")
 
     assert response.status_code == 200
     html = response.get_data(as_text=True)
@@ -48,13 +79,13 @@ def test_root_renders_about_page_with_no_auth(client):
     assert "2209/65, Abdul Aziz Rd" in html
     assert "9899316016" in html
     assert "Login" in html
-    assert 'href="/chat"' in html
+    assert 'href="/login"' in html
 
 
-def test_root_does_not_render_chat_ui(client):
+def test_root_does_not_render_chat_ui(anon_client):
     """/ must show the About page, not the old chat UI that used to live
     here - a regression here would mean the route swap didn't happen."""
-    response = client.get("/")
+    response = anon_client.get("/")
 
     html = response.get_data(as_text=True)
     assert "Type a message..." not in html
@@ -91,8 +122,8 @@ def test_chat_route_message_endpoint_still_works_unchanged(client):
 # ---------------------------------------------------------------------------
 
 
-def test_contact_happy_path_records_lead_and_confirms(client):
-    response = client.post(
+def test_contact_happy_path_records_lead_and_confirms(anon_client):
+    response = anon_client.post(
         "/contact",
         json={"name": "Ramesh Kumar", "phone": "9999999999", "requirements": "Seat covers"},
     )
@@ -109,8 +140,8 @@ def test_contact_happy_path_records_lead_and_confirms(client):
     assert contacts[0]["timestamp"]
 
 
-def test_contact_requirements_optional(client):
-    response = client.post(
+def test_contact_requirements_optional(anon_client):
+    response = anon_client.post(
         "/contact",
         json={"name": "Ramesh Kumar", "phone": "9999999999"},
     )
@@ -120,8 +151,8 @@ def test_contact_requirements_optional(client):
     assert flask_app_module.store.list_contacts()[0]["requirements"] == ""
 
 
-def test_contact_missing_name_rejected_with_nothing_recorded(client):
-    response = client.post(
+def test_contact_missing_name_rejected_with_nothing_recorded(anon_client):
+    response = anon_client.post(
         "/contact",
         json={"name": "", "phone": "9999999999"},
     )
@@ -133,8 +164,8 @@ def test_contact_missing_name_rejected_with_nothing_recorded(client):
     assert flask_app_module.store.list_contacts() == []
 
 
-def test_contact_missing_phone_rejected_with_nothing_recorded(client):
-    response = client.post(
+def test_contact_missing_phone_rejected_with_nothing_recorded(anon_client):
+    response = anon_client.post(
         "/contact",
         json={"name": "Ramesh Kumar", "phone": ""},
     )
@@ -145,15 +176,15 @@ def test_contact_missing_phone_rejected_with_nothing_recorded(client):
     assert flask_app_module.store.list_contacts() == []
 
 
-def test_contact_missing_both_fields_rejected(client):
-    response = client.post("/contact", json={})
+def test_contact_missing_both_fields_rejected(anon_client):
+    response = anon_client.post("/contact", json={})
 
     assert response.status_code == 400
     assert response.get_json()["ok"] is False
     assert flask_app_module.store.list_contacts() == []
 
 
-def test_contact_store_unreachable_returns_clear_error_not_blank_page(client, monkeypatch):
+def test_contact_store_unreachable_returns_clear_error_not_blank_page(anon_client, monkeypatch):
     """Per spec I/O matrix: if store.log_contact raises, the visitor sees a
     clear error, not a blank/broken page - this must NOT be fire-and-forget
     like the stock movement log."""
@@ -163,7 +194,7 @@ def test_contact_store_unreachable_returns_clear_error_not_blank_page(client, mo
 
     monkeypatch.setattr(flask_app_module.store, "log_contact", _boom)
 
-    response = client.post(
+    response = anon_client.post(
         "/contact",
         json={"name": "Ramesh Kumar", "phone": "9999999999"},
     )
@@ -174,10 +205,10 @@ def test_contact_store_unreachable_returns_clear_error_not_blank_page(client, mo
     assert data["error"]
 
 
-def test_contact_whitespace_only_name_treated_as_blank(client):
+def test_contact_whitespace_only_name_treated_as_blank(anon_client):
     """Whitespace-only input must be caught by the server's .strip() logic,
     not just literal empty-string input."""
-    response = client.post(
+    response = anon_client.post(
         "/contact",
         json={"name": "   ", "phone": "9999999999"},
     )
@@ -188,8 +219,8 @@ def test_contact_whitespace_only_name_treated_as_blank(client):
     assert flask_app_module.store.list_contacts() == []
 
 
-def test_contact_whitespace_only_phone_treated_as_blank(client):
-    response = client.post(
+def test_contact_whitespace_only_phone_treated_as_blank(anon_client):
+    response = anon_client.post(
         "/contact",
         json={"name": "Ramesh Kumar", "phone": "   "},
     )
@@ -200,11 +231,11 @@ def test_contact_whitespace_only_phone_treated_as_blank(client):
     assert flask_app_module.store.list_contacts() == []
 
 
-def test_contact_malformed_json_array_body_returns_400_not_crash(client):
+def test_contact_malformed_json_array_body_returns_400_not_crash(anon_client):
     """A syntactically valid JSON body that isn't an object (e.g. a bare
     array) has no fields to read via .get() - must be handled gracefully as
     a 400, not raise an unhandled AttributeError."""
-    response = client.post(
+    response = anon_client.post(
         "/contact",
         data="[1, 2, 3]",
         content_type="application/json",
@@ -216,10 +247,10 @@ def test_contact_malformed_json_array_body_returns_400_not_crash(client):
     assert flask_app_module.store.list_contacts() == []
 
 
-def test_contact_non_json_content_type_body_returns_400_not_crash(client):
+def test_contact_non_json_content_type_body_returns_400_not_crash(anon_client):
     """A body that isn't valid JSON and isn't form-encoded either must still
     be handled gracefully."""
-    response = client.post(
+    response = anon_client.post(
         "/contact",
         data="not even json",
         content_type="text/plain",
@@ -230,10 +261,10 @@ def test_contact_non_json_content_type_body_returns_400_not_crash(client):
     assert data["ok"] is False
 
 
-def test_contact_honeypot_filled_silently_ignored(client):
+def test_contact_honeypot_filled_silently_ignored(anon_client):
     """A bot that fills the hidden 'website' honeypot field gets a
     success-looking response, but nothing is actually recorded."""
-    response = client.post(
+    response = anon_client.post(
         "/contact",
         json={
             "name": "Ramesh Kumar",
@@ -249,15 +280,15 @@ def test_contact_honeypot_filled_silently_ignored(client):
     assert flask_app_module.store.list_contacts() == []
 
 
-def test_contact_rate_limit_rejects_rapid_resubmission_from_same_ip(client):
-    first = client.post(
+def test_contact_rate_limit_rejects_rapid_resubmission_from_same_ip(anon_client):
+    first = anon_client.post(
         "/contact",
         json={"name": "Ramesh Kumar", "phone": "9999999999"},
     )
     assert first.status_code == 200
     assert first.get_json()["ok"] is True
 
-    second = client.post(
+    second = anon_client.post(
         "/contact",
         json={"name": "Suresh Kumar", "phone": "8888888888"},
     )
@@ -270,8 +301,8 @@ def test_contact_rate_limit_rejects_rapid_resubmission_from_same_ip(client):
     assert len(flask_app_module.store.list_contacts()) == 1
 
 
-def test_contact_name_too_long_rejected(client):
-    response = client.post(
+def test_contact_name_too_long_rejected(anon_client):
+    response = anon_client.post(
         "/contact",
         json={"name": "x" * (flask_app_module.MAX_NAME_LENGTH + 1), "phone": "9999999999"},
     )
@@ -282,8 +313,8 @@ def test_contact_name_too_long_rejected(client):
     assert flask_app_module.store.list_contacts() == []
 
 
-def test_contact_phone_too_long_rejected(client):
-    response = client.post(
+def test_contact_phone_too_long_rejected(anon_client):
+    response = anon_client.post(
         "/contact",
         json={"name": "Ramesh Kumar", "phone": "9" * (flask_app_module.MAX_PHONE_LENGTH + 1)},
     )
@@ -294,8 +325,8 @@ def test_contact_phone_too_long_rejected(client):
     assert flask_app_module.store.list_contacts() == []
 
 
-def test_contact_requirements_too_long_rejected(client):
-    response = client.post(
+def test_contact_requirements_too_long_rejected(anon_client):
+    response = anon_client.post(
         "/contact",
         json={
             "name": "Ramesh Kumar",
@@ -310,8 +341,8 @@ def test_contact_requirements_too_long_rejected(client):
     assert flask_app_module.store.list_contacts() == []
 
 
-def test_contact_phone_without_enough_digits_rejected(client):
-    response = client.post(
+def test_contact_phone_without_enough_digits_rejected(anon_client):
+    response = anon_client.post(
         "/contact",
         json={"name": "Ramesh Kumar", "phone": "12-34"},
     )
@@ -322,11 +353,11 @@ def test_contact_phone_without_enough_digits_rejected(client):
     assert flask_app_module.store.list_contacts() == []
 
 
-def test_contact_phone_with_formatting_characters_but_enough_digits_accepted(client):
+def test_contact_phone_with_formatting_characters_but_enough_digits_accepted(anon_client):
     """Phone check should be lenient about format - spaces/dashes/parens/plus
     shouldn't count against the digit total, and a well-formed number should
     still be accepted."""
-    response = client.post(
+    response = anon_client.post(
         "/contact",
         json={"name": "Ramesh Kumar", "phone": "+91 (98) 993-16016"},
     )
@@ -340,8 +371,8 @@ def test_contact_phone_with_formatting_characters_but_enough_digits_accepted(cli
 # ---------------------------------------------------------------------------
 
 
-def test_robots_txt_disallows_internal_routes_but_allows_root(client):
-    response = client.get("/robots.txt")
+def test_robots_txt_disallows_internal_routes_but_allows_root(anon_client):
+    response = anon_client.get("/robots.txt")
 
     assert response.status_code == 200
     assert response.content_type.startswith("text/plain")
@@ -362,8 +393,8 @@ def test_internal_templates_have_noindex_meta_tag(client):
         assert 'name="robots" content="noindex, nofollow"' in html, path
 
 
-def test_about_page_has_no_noindex_meta_tag(client):
-    response = client.get("/")
+def test_about_page_has_no_noindex_meta_tag(anon_client):
+    response = anon_client.get("/")
     html = response.get_data(as_text=True)
     assert "noindex" not in html
 
@@ -899,3 +930,302 @@ def test_bulk_stock_in_then_dashboard_reflects_low_stock_item(client, monkeypatc
     html = dashboard_response.get_data(as_text=True)
     assert "low-stock" in html
     assert "Phoenix 0.8" in html
+
+
+# ---------------------------------------------------------------------------
+# Login gate: /login, /logout, and the before_request check that guards
+# every internal route - see spec-internal-login-gate.md
+# ---------------------------------------------------------------------------
+
+GATED_PAGE_ROUTES = ["/chat", "/dashboard", "/catalog", "/stock-in", "/analytics"]
+
+
+@pytest.mark.parametrize("path", GATED_PAGE_ROUTES)
+def test_unauthenticated_get_to_gated_page_route_redirects_to_login(anon_client, path):
+    response = anon_client.get(path)
+
+    assert response.status_code in (301, 302, 303, 307, 308)
+    location = response.headers["Location"]
+    assert location.startswith("/login")
+    assert f"next={path}" in location or f"next=%2F{path.lstrip('/')}" in location
+
+
+@pytest.mark.parametrize(
+    "path,json_body",
+    [
+        ("/message", {"text": "sell 5m Royal Blue Phoenix 0.8, R1-KELTRON"}),
+        ("/api/catalog/add", {"product": "Phoenix 0.8", "variant": "Royal Blue"}),
+        ("/api/stock-in", {"rows": [{"product": "Phoenix 0.8", "variant": "Royal Blue", "quantity": "1", "shop": "R1-KELTRON"}]}),
+    ],
+)
+def test_unauthenticated_post_to_gated_json_api_returns_401_not_redirect(anon_client, path, json_body):
+    """These 3 endpoints are fetch()-called from JS (chat.html, catalog.html,
+    stock_in.html), not full-page navigations - a redirect response body
+    wouldn't be handled by the calling JS as a page navigation, so they must
+    reject with a JSON 401 instead."""
+    response = anon_client.post(path, json=json_body)
+
+    assert response.status_code == 401
+    data = response.get_json()
+    assert data["ok"] is False
+    assert data["error"]
+
+
+def test_get_login_renders_password_form(anon_client):
+    response = anon_client.get("/login")
+
+    assert response.status_code == 200
+    html = response.get_data(as_text=True)
+    assert 'type="password"' in html
+    assert "<form" in html
+
+
+def test_login_correct_password_sets_session_and_redirects_to_chat_by_default(anon_client):
+    response = anon_client.post(
+        "/login",
+        data={"password": TEST_APP_PASSWORD},
+    )
+
+    assert response.status_code in (301, 302, 303, 307, 308)
+    assert response.headers["Location"] == "/chat"
+
+    # session now grants access to a previously-gated route
+    follow_up = anon_client.get("/dashboard")
+    assert follow_up.status_code == 200
+
+
+def test_login_correct_password_redirects_to_next_page_when_present(anon_client):
+    response = anon_client.post(
+        "/login",
+        data={"password": TEST_APP_PASSWORD, "next": "/dashboard"},
+    )
+
+    assert response.status_code in (301, 302, 303, 307, 308)
+    assert response.headers["Location"] == "/dashboard"
+
+
+def test_login_next_pointing_to_external_url_is_rejected_defaults_to_chat(anon_client):
+    """`next` must be validated as a relative in-app path - an external URL
+    would otherwise be an open redirect."""
+    response = anon_client.post(
+        "/login",
+        data={"password": TEST_APP_PASSWORD, "next": "https://evil.example.com/steal"},
+    )
+
+    assert response.status_code in (301, 302, 303, 307, 308)
+    assert response.headers["Location"] == "/chat"
+
+
+def test_login_next_pointing_to_protocol_relative_url_is_rejected(anon_client):
+    """A protocol-relative "//evil.example.com" URL must also be rejected -
+    browsers treat it as external despite the missing scheme."""
+    response = anon_client.post(
+        "/login",
+        data={"password": TEST_APP_PASSWORD, "next": "//evil.example.com"},
+    )
+
+    assert response.status_code in (301, 302, 303, 307, 308)
+    assert response.headers["Location"] == "/chat"
+
+
+def test_login_wrong_password_rejected_with_clear_error_and_no_session(anon_client):
+    response = anon_client.post(
+        "/login",
+        data={"password": "definitely-wrong"},
+    )
+
+    assert response.status_code == 401
+    html = response.get_data(as_text=True)
+    assert "ncorrect password" in html
+
+    # no session was set - a gated route still redirects
+    follow_up = anon_client.get("/dashboard")
+    assert follow_up.status_code in (301, 302, 303, 307, 308)
+    assert follow_up.headers["Location"].startswith("/login")
+
+
+def test_login_repeated_wrong_attempts_from_same_ip_throttled(anon_client):
+    first = anon_client.post("/login", data={"password": "wrong-one"})
+    assert first.status_code == 401
+
+    second = anon_client.post("/login", data={"password": "wrong-two"})
+
+    assert second.status_code == 429
+    html = second.get_data(as_text=True)
+    assert "try again" in html.lower() or "too many" in html.lower()
+
+
+def test_logout_clears_session_and_subsequent_access_redirects_to_login(client):
+    """`client` starts pre-authenticated - confirm /logout actually revokes
+    that access rather than just redirecting once and leaving the session
+    intact."""
+    still_in = client.get("/dashboard")
+    assert still_in.status_code == 200
+
+    logout_response = client.post("/logout")
+    assert logout_response.status_code in (301, 302, 303, 307, 308)
+    assert logout_response.headers["Location"] in ("/", "http://localhost/")
+
+    after_logout = client.get("/dashboard")
+    assert after_logout.status_code in (301, 302, 303, 307, 308)
+    assert after_logout.headers["Location"].startswith("/login")
+
+
+def test_logout_get_is_rejected_not_allowed(client):
+    """/logout is a state-changing action - it must not be reachable via a
+    plain GET (which could be triggered by a third-party page/link), only
+    POST."""
+    response = client.get("/logout")
+
+    assert response.status_code == 405
+
+    # session must still be intact - GET must not have logged anything out
+    still_in = client.get("/dashboard")
+    assert still_in.status_code == 200
+
+
+def test_public_routes_remain_reachable_with_no_session_throughout(anon_client):
+    """Sanity sweep across the whole login-gate feature: /, /contact,
+    /robots.txt must never be gated, regardless of anything else in this
+    file."""
+    assert anon_client.get("/").status_code == 200
+    assert anon_client.get("/robots.txt").status_code == 200
+    contact_response = anon_client.post(
+        "/contact",
+        json={"name": "Ramesh Kumar", "phone": "9999999999"},
+    )
+    assert contact_response.status_code == 200
+
+
+# ---------------------------------------------------------------------------
+# Login gate hardening: route-completeness, session invalidation on password
+# rotation, Secure cookie, throttle-vs-correct-password ordering, backslash
+# open-redirect, already-authenticated /login redirect, HEAD handling.
+# ---------------------------------------------------------------------------
+
+KNOWN_PUBLIC_PATHS = {"/", "/contact", "/robots.txt", "/login", "/logout"}
+
+
+def test_every_route_is_login_gated_or_explicitly_public():
+    """Walk every registered route and assert it's either wrapped by the
+    login_required decorator (see app.py) or explicitly listed as public
+    here. This is the safety net for the fail-safe this refactor is meant
+    to provide: a future route that's neither decorated nor added to
+    KNOWN_PUBLIC_PATHS fails this test loudly, rather than silently serving
+    unprotected - the exact "someone forgot to gate it" scenario a
+    before_request-with-a-path-set approach was vulnerable to."""
+    ungated_and_not_public = []
+    for rule in flask_app_module.app.url_map.iter_rules():
+        if rule.endpoint == "static":
+            continue
+        view_func = flask_app_module.app.view_functions[rule.endpoint]
+        if getattr(view_func, "__login_required__", False):
+            continue
+        if rule.rule in KNOWN_PUBLIC_PATHS:
+            continue
+        ungated_and_not_public.append(rule.rule)
+
+    assert ungated_and_not_public == [], (
+        f"Route(s) neither login-gated nor explicitly public: "
+        f"{ungated_and_not_public}"
+    )
+
+
+def test_session_invalidated_when_app_password_changes(client, monkeypatch):
+    """A session established under one APP_PASSWORD value must stop working
+    once APP_PASSWORD is rotated (e.g. a redeploy with a new password) -
+    even though the session cookie itself is still validly signed."""
+    still_in = client.get("/dashboard")
+    assert still_in.status_code == 200
+
+    monkeypatch.setattr(flask_app_module, "APP_PASSWORD", "a-brand-new-rotated-password")
+
+    after_rotation = client.get("/dashboard")
+    assert after_rotation.status_code in (301, 302, 303, 307, 308)
+    assert after_rotation.headers["Location"].startswith("/login")
+
+
+def test_session_cookie_secure_flag_set_when_not_in_debug_mode():
+    """SESSION_COOKIE_SECURE must be True outside of local debug mode, so
+    production (Render, HTTPS) gets a Secure cookie."""
+    assert flask_app_module.FLASK_DEBUG is False
+    assert flask_app_module.app.config["SESSION_COOKIE_SECURE"] is True
+
+
+def test_login_correct_password_after_one_typo_within_throttle_window_succeeds(anon_client):
+    """A user who mistypes once and immediately retries with the correct
+    password must succeed - the throttle must never block a submission that
+    is itself correct, regardless of a very recent failure from the same
+    IP."""
+    typo = anon_client.post("/login", data={"password": "wrong-password"})
+    assert typo.status_code == 401
+
+    retry = anon_client.post("/login", data={"password": TEST_APP_PASSWORD})
+
+    assert retry.status_code in (301, 302, 303, 307, 308)
+    assert retry.headers["Location"] == "/chat"
+
+    follow_up = anon_client.get("/dashboard")
+    assert follow_up.status_code == 200
+
+
+def test_login_next_with_backslash_is_rejected(anon_client):
+    """A `next` value containing a backslash (e.g. "/\\evil.com") must be
+    rejected even though it starts with "/" and urlparse sees no scheme or
+    netloc - some browsers normalize a leading backslash into a
+    protocol-relative "//evil.com", which would be an open redirect."""
+    response = anon_client.post(
+        "/login",
+        data={"password": TEST_APP_PASSWORD, "next": "/\\evil.com"},
+    )
+
+    assert response.status_code in (301, 302, 303, 307, 308)
+    assert response.headers["Location"] == "/chat"
+
+
+def test_get_login_already_authenticated_redirects_to_chat(client):
+    """A user who is already logged in and re-visits GET /login shouldn't
+    see the password form again - they should be sent straight to /chat."""
+    response = client.get("/login")
+
+    assert response.status_code in (301, 302, 303, 307, 308)
+    assert response.headers["Location"] == "/chat"
+
+
+def test_get_login_already_authenticated_redirects_to_next_when_present(client):
+    response = client.get("/login?next=/dashboard")
+
+    assert response.status_code in (301, 302, 303, 307, 308)
+    assert response.headers["Location"] == "/dashboard"
+
+
+def test_head_login_treated_same_as_get_not_as_post(anon_client):
+    """A HEAD request to /login must be handled like GET (render/redirect),
+    never fall through to the POST-handling/throttle-consuming logic - and
+    it must not itself consume/trip the login throttle."""
+    response = anon_client.head("/login")
+
+    assert response.status_code == 200
+
+    # A HEAD request must not have registered as a failed attempt - a
+    # genuine wrong-password POST right after should get the normal 401,
+    # not an immediate 429 from a throttle the HEAD request shouldn't have
+    # touched.
+    wrong = anon_client.post("/login", data={"password": "wrong-password"})
+    assert wrong.status_code == 401
+
+
+def test_rate_limit_dicts_are_bounded():
+    """Both the /login and /contact per-IP rate-limit dicts must be capped -
+    simulate them growing past the bound and confirm the helper clears
+    rather than growing unboundedly."""
+    store_dict = {}
+    for i in range(flask_app_module._MAX_RATE_LIMIT_ENTRIES):
+        flask_app_module._record_rate_limit_entry(store_dict, f"ip-{i}", i)
+    assert len(store_dict) == flask_app_module._MAX_RATE_LIMIT_ENTRIES
+
+    # one more entry once at the bound triggers a clear-and-set, not
+    # unbounded growth
+    flask_app_module._record_rate_limit_entry(store_dict, "ip-new", 999)
+    assert len(store_dict) == 1
+    assert store_dict == {"ip-new": 999}
