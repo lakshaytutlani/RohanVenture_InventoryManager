@@ -6,62 +6,92 @@
   <meta name="robots" content="noindex, nofollow">
   <title>Rohan Fabrics - Catalog</title>
   <style>
+    :root {
+      --bg: #0b0b0d;
+      --bg-elevated: #17171b;
+      --bg-elevated-2: #1f1f24;
+      --text: #f5f1ea;
+      --text-muted: #a39c92;
+      --accent: #e0231f;
+      --accent-hover: #ff3630;
+      --border: #2a2a30;
+      --success-bg: #16321f;
+      --success-border: #2f6b3f;
+      --error-bg: #3a1414;
+      --error-border: #7a2c24;
+    }
     * { box-sizing: border-box; }
     body {
       margin: 0;
       font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Arial, sans-serif;
-      background: #f2ede7;
-      color: #2b2118;
+      background: var(--bg);
+      color: var(--text);
     }
     header {
-      background: #6b3f2a;
-      color: #fff;
-      padding: 14px 16px;
+      background: var(--bg-elevated);
+      color: var(--text);
+      padding: 14px 20px;
       font-size: 18px;
-      font-weight: 600;
+      font-weight: 800;
       display: flex;
       justify-content: space-between;
       align-items: center;
       gap: 12px;
       flex-wrap: wrap;
+      border-bottom: 1px solid var(--border);
     }
     header small {
       display: block;
       font-weight: 400;
       font-size: 12px;
-      opacity: 0.85;
+      color: var(--text-muted);
       margin-top: 2px;
     }
     nav a {
-      color: #fff;
+      color: var(--text-muted);
       text-decoration: none;
       font-size: 13px;
-      font-weight: 500;
-      border: 1px solid rgba(255,255,255,0.6);
-      padding: 6px 12px;
+      font-weight: 600;
+      border: 1px solid var(--border);
+      padding: 6px 14px;
       border-radius: 14px;
     }
-    nav a:hover { background: rgba(255,255,255,0.15); }
+    nav a:hover { background: var(--accent); border-color: var(--accent); color: #fff; }
+    nav form.logout-form { display: inline; margin: 0; }
+    nav button.logout-btn {
+      color: var(--text-muted);
+      background: none;
+      font: inherit;
+      font-size: 13px;
+      font-weight: 600;
+      border: 1px solid var(--border);
+      padding: 6px 14px;
+      border-radius: 14px;
+      cursor: pointer;
+    }
+    nav button.logout-btn:hover { background: var(--accent); border-color: var(--accent); color: #fff; }
     main {
       max-width: 960px;
       margin: 0 auto;
-      padding: 20px 16px 40px;
+      padding: 24px 16px 40px;
     }
     section {
-      background: #fff;
-      border: 1px solid #e3d9cd;
+      background: var(--bg-elevated);
+      border: 1px solid var(--border);
       border-radius: 10px;
-      padding: 16px;
+      padding: 18px;
       margin-bottom: 20px;
     }
     section h2 {
-      margin: 0 0 12px;
+      margin: 0 0 14px;
       font-size: 15px;
+      font-weight: 700;
+      color: var(--text);
     }
     .error-banner {
-      background: #fdece4;
-      border: 1px solid #d98c6b;
-      color: #7a3b1e;
+      background: var(--error-bg);
+      border: 1px solid var(--error-border);
+      color: var(--text);
       padding: 14px 16px;
       border-radius: 10px;
       margin-bottom: 16px;
@@ -73,27 +103,32 @@
     label {
       display: block;
       font-size: 12px;
-      font-weight: 600;
-      color: #7a6a58;
+      font-weight: 700;
+      color: var(--accent);
       margin-bottom: 4px;
     }
     input[type="text"], select {
       width: 100%;
       padding: 10px 12px;
       border-radius: 6px;
-      border: 1px solid #d6c9b8;
+      border: 1px solid var(--border);
+      background: var(--bg-elevated-2);
+      color: var(--text);
       font-size: 14px;
       outline: none;
     }
+    input[type="text"]:focus, select:focus { border-color: var(--accent); }
     button {
-      padding: 10px 20px;
+      padding: 10px 22px;
       border-radius: 20px;
       border: none;
-      background: #6b3f2a;
+      background: var(--accent);
       color: #fff;
       font-size: 14px;
+      font-weight: 700;
       cursor: pointer;
     }
+    button:hover { background: var(--accent-hover); }
     button:disabled { opacity: 0.6; cursor: default; }
     .add-result {
       margin-top: 10px;
@@ -105,13 +140,15 @@
     }
     .add-result.ok {
       display: block;
-      background: #d9f2d0;
-      border-color: #a8d69a;
+      background: var(--success-bg);
+      border-color: var(--success-border);
+      color: var(--text);
     }
     .add-result.error {
       display: block;
-      background: #fdece4;
-      border-color: #d98c6b;
+      background: var(--error-bg);
+      border-color: var(--error-border);
+      color: var(--text);
     }
     table {
       width: 100%;
@@ -120,23 +157,26 @@
     th, td {
       text-align: left;
       padding: 10px 12px;
-      border-bottom: 1px solid #f0e8dd;
+      border-bottom: 1px solid var(--border);
       font-size: 14px;
     }
     th {
-      background: #efe6d8;
-      font-weight: 600;
+      background: var(--bg-elevated-2);
+      font-weight: 700;
+      color: var(--text);
     }
+    tbody tr:nth-child(even) { background: var(--bg); }
+    tbody tr:nth-child(odd) { background: var(--bg-elevated); }
     td.numeric { text-align: right; font-variant-numeric: tabular-nums; }
     .summary {
       font-size: 13px;
-      color: #7a6a58;
+      color: var(--text-muted);
       margin-bottom: 12px;
     }
     .empty {
       padding: 24px;
       text-align: center;
-      color: #7a6a58;
+      color: var(--text-muted);
     }
   </style>
 </head>
@@ -151,6 +191,9 @@
       <a href="/dashboard">Dashboard</a>
       <a href="/stock-in">Bulk Stock-In</a>
       <a href="/analytics">Analytics</a>
+      <form class="logout-form" method="post" action="/logout">
+        <button type="submit" class="logout-btn">Logout</button>
+      </form>
     </nav>
   </header>
   <main>

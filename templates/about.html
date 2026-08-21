@@ -6,117 +6,178 @@
   <title>Rohan Fabrics Pvt. Ltd. - Automotive &amp; Furnishing Fabrics, Karol Bagh</title>
   <meta name="description" content="Rohan Fabrics Pvt. Ltd. - automotive leatherette and home furnishing fabrics from Karol Bagh, New Delhi, since 1989.">
   <style>
+    :root {
+      --bg: #0b0b0d;
+      --bg-elevated: #17171b;
+      --bg-elevated-2: #1f1f24;
+      --text: #f5f1ea;
+      --text-muted: #a39c92;
+      --accent: #e0231f;
+      --accent-hover: #ff3630;
+      --border: #2a2a30;
+      --success-bg: #16321f;
+      --success-border: #2f6b3f;
+      --error-bg: #3a1414;
+      --error-border: #7a2c24;
+    }
     * { box-sizing: border-box; }
     body {
       margin: 0;
       font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Arial, sans-serif;
-      background: #f2ede7;
-      color: #2b2118;
+      background: var(--bg);
+      color: var(--text);
     }
     header {
-      background: #6b3f2a;
-      color: #fff;
-      padding: 14px 16px;
+      background: var(--bg-elevated);
+      color: var(--text);
+      padding: 16px 24px;
       font-size: 18px;
-      font-weight: 600;
+      font-weight: 800;
       display: flex;
       justify-content: space-between;
       align-items: center;
       gap: 12px;
       flex-wrap: wrap;
+      border-bottom: 1px solid var(--border);
     }
     header small {
       display: block;
       font-weight: 400;
       font-size: 12px;
-      opacity: 0.85;
+      color: var(--text-muted);
       margin-top: 2px;
     }
-    nav a, .login-btn {
+    nav a.login-btn {
       color: #fff;
       text-decoration: none;
       font-size: 13px;
-      font-weight: 500;
-      border: 1px solid rgba(255,255,255,0.6);
-      padding: 6px 12px;
-      border-radius: 14px;
+      font-weight: 700;
+      background: var(--accent);
+      padding: 9px 20px;
+      border-radius: 999px;
+      display: inline-block;
+      letter-spacing: 0.02em;
+      box-shadow: 0 4px 14px rgba(224, 35, 31, 0.35);
+      transition: background 0.15s ease, transform 0.15s ease;
     }
-    nav a:hover, .login-btn:hover { background: rgba(255,255,255,0.15); }
+    nav a.login-btn:hover { background: var(--accent-hover); transform: translateY(-1px); }
 
     .hero {
-      background: linear-gradient(135deg, #6b3f2a 0%, #8a5638 100%);
-      color: #fdf6ee;
-      padding: 48px 16px 40px;
+      position: relative;
+      background: radial-gradient(circle at 78% 35%, #24100f 0%, var(--bg) 55%);
+      color: var(--text);
+      padding: 64px 24px 56px;
+      overflow: hidden;
+      border-bottom: 1px solid var(--border);
     }
     .hero-inner {
-      max-width: 960px;
+      max-width: 1080px;
       margin: 0 auto;
       display: flex;
       align-items: center;
-      gap: 32px;
+      gap: 40px;
       flex-wrap: wrap;
+      position: relative;
+      z-index: 1;
     }
-    .hero-text { flex: 1 1 320px; }
+    .hero-text { flex: 1 1 380px; }
+    .hero-text .eyebrow {
+      display: inline-block;
+      color: var(--accent);
+      font-size: 12px;
+      font-weight: 700;
+      letter-spacing: 0.14em;
+      text-transform: uppercase;
+      margin-bottom: 14px;
+    }
     .hero-text h1 {
-      font-size: 30px;
-      margin: 0 0 10px;
-      line-height: 1.25;
+      font-size: 42px;
+      font-weight: 800;
+      margin: 0 0 16px;
+      line-height: 1.15;
+      letter-spacing: -0.02em;
     }
     .hero-text p {
-      font-size: 15px;
+      font-size: 16px;
       line-height: 1.6;
-      opacity: 0.95;
+      color: var(--text-muted);
       max-width: 560px;
     }
-    .hero-graphic { flex: 0 0 auto; width: 220px; max-width: 40vw; }
+    .hero-graphic { flex: 0 0 auto; width: 340px; max-width: 46vw; }
     .hero-graphic svg { width: 100%; height: auto; display: block; }
 
     main {
-      max-width: 960px;
+      max-width: 1080px;
       margin: 0 auto;
-      padding: 32px 16px 48px;
+      padding: 40px 24px 56px;
     }
     section {
-      background: #fff;
-      border: 1px solid #e3d9cd;
-      border-radius: 10px;
-      padding: 24px;
+      background: var(--bg-elevated);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 28px;
       margin-bottom: 24px;
     }
     section h2 {
-      margin: 0 0 16px;
-      font-size: 19px;
-      color: #6b3f2a;
+      margin: 0 0 20px;
+      font-size: 20px;
+      font-weight: 800;
+      letter-spacing: -0.01em;
+      color: var(--text);
     }
+
+    /* Interior illustration section */
+    .interior-section {
+      display: flex;
+      align-items: center;
+      gap: 36px;
+      flex-wrap: wrap;
+      padding: 32px 28px;
+    }
+    .interior-graphic { flex: 0 0 auto; width: 300px; max-width: 42vw; }
+    .interior-graphic svg { width: 100%; height: auto; display: block; }
+    .interior-text { flex: 1 1 300px; }
+    .interior-text h2 { margin-bottom: 10px; }
+    .interior-text p { margin: 0; color: var(--text-muted); font-size: 15px; line-height: 1.6; }
+
     .categories {
       display: grid;
       grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
-      gap: 20px;
+      gap: 18px;
     }
     .category {
       display: flex;
       gap: 14px;
       align-items: flex-start;
+      background: var(--bg-elevated-2);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 18px;
+      transition: border-color 0.15s ease;
     }
+    .category:hover { border-color: var(--accent); }
     .category .icon {
       flex: 0 0 auto;
       width: 56px;
       height: 56px;
-      background: #f2ede7;
+      background: var(--bg);
+      border: 1px solid var(--accent);
       border-radius: 10px;
       display: flex;
       align-items: center;
       justify-content: center;
     }
-    .category .icon svg { width: 34px; height: 34px; }
+    .category .icon svg { width: 32px; height: 32px; }
     .category h3 {
       margin: 0 0 4px;
       font-size: 15px;
+      font-weight: 700;
+      color: var(--text);
     }
     .category p {
       margin: 0;
       font-size: 13px;
-      color: #5a4d3f;
+      color: var(--text-muted);
       line-height: 1.5;
     }
     .details {
@@ -126,59 +187,70 @@
     }
     .details .block { flex: 1 1 240px; }
     .details h3 {
-      font-size: 13px;
+      font-size: 12px;
       text-transform: uppercase;
-      letter-spacing: 0.04em;
-      color: #7a6a58;
+      letter-spacing: 0.08em;
+      color: var(--accent);
+      font-weight: 700;
       margin: 0 0 8px;
     }
     .details p, .details a {
       margin: 0;
       font-size: 15px;
-      color: #2b2118;
+      color: var(--text);
       line-height: 1.6;
     }
-    .details a { color: #6b3f2a; }
+    .details a { color: var(--accent); text-decoration: none; }
+    .details a:hover { color: var(--accent-hover); text-decoration: underline; }
     .swatch-strip {
       display: flex;
       gap: 8px;
-      margin-top: 14px;
+      margin-top: 18px;
     }
     .swatch-strip span {
       width: 28px;
       height: 28px;
       border-radius: 6px;
       display: inline-block;
-      border: 1px solid rgba(0,0,0,0.08);
+      border: 1px solid rgba(255,255,255,0.08);
     }
 
     .field { margin-bottom: 14px; }
     label {
       display: block;
       font-size: 12px;
-      font-weight: 600;
-      color: #7a6a58;
+      font-weight: 700;
+      color: var(--accent);
       margin-bottom: 4px;
+      letter-spacing: 0.01em;
     }
     input[type="text"], input[type="tel"], textarea {
       width: 100%;
       padding: 10px 12px;
       border-radius: 6px;
-      border: 1px solid #d6c9b8;
+      border: 1px solid var(--border);
+      background: var(--bg-elevated-2);
+      color: var(--text);
       font-size: 14px;
       outline: none;
       font-family: inherit;
     }
+    input[type="text"]:focus, input[type="tel"]:focus, textarea:focus {
+      border-color: var(--accent);
+    }
     textarea { resize: vertical; min-height: 70px; }
     button {
-      padding: 10px 22px;
+      padding: 11px 24px;
       border-radius: 20px;
       border: none;
-      background: #6b3f2a;
+      background: var(--accent);
       color: #fff;
       font-size: 14px;
+      font-weight: 700;
       cursor: pointer;
+      transition: background 0.15s ease;
     }
+    button:hover { background: var(--accent-hover); }
     button:disabled { opacity: 0.6; cursor: default; }
     .form-result {
       margin-top: 12px;
@@ -190,13 +262,15 @@
     }
     .form-result.ok {
       display: block;
-      background: #d9f2d0;
-      border-color: #a8d69a;
+      background: var(--success-bg);
+      border-color: var(--success-border);
+      color: var(--text);
     }
     .form-result.error {
       display: block;
-      background: #fdece4;
-      border-color: #d98c6b;
+      background: var(--error-bg);
+      border-color: var(--error-border);
+      color: var(--text);
     }
     .contact-wrap {
       display: flex;
@@ -215,11 +289,13 @@
     }
     .contact-wrap form { flex: 1 1 300px; }
     .contact-wrap .contact-info { flex: 1 1 220px; }
+    .contact-wrap .contact-info p { color: var(--text-muted); font-size: 14px; line-height: 1.6; }
     footer {
       text-align: center;
       font-size: 12px;
-      color: #7a6a58;
-      padding: 16px;
+      color: var(--text-muted);
+      padding: 20px;
+      border-top: 1px solid var(--border);
     }
   </style>
 </head>
@@ -230,14 +306,15 @@
       <small>Karol Bagh, New Delhi &middot; since 1989</small>
     </div>
     <nav>
-      <a class="login-btn" href="/chat">Login</a>
+      <a class="login-btn" href="/login">Login</a>
     </nav>
   </header>
 
   <div class="hero">
     <div class="hero-inner">
       <div class="hero-text">
-        <h1>Automotive leatherette &amp; home furnishing fabrics, made and sourced in Delhi since 1989</h1>
+        <span class="eyebrow">Since 1989 &middot; Karol Bagh, New Delhi</span>
+        <h1>Automotive leatherette &amp; home furnishing fabrics, built for the trade</h1>
         <p>
           Rohan Fabrics Pvt. Ltd. has supplied car interior leatherette and upholstery-grade
           fabrics to the trade from our Karol Bagh base for over three decades. From seat
@@ -246,23 +323,76 @@
         </p>
       </div>
       <div class="hero-graphic" aria-hidden="true">
-        <!-- Original inline SVG: stylised car-seat silhouette with a
-             leatherette stitch pattern, drawn for this page. -->
-        <svg viewBox="0 0 200 200" xmlns="http://www.w3.org/2000/svg">
-          <rect x="0" y="0" width="200" height="200" rx="16" fill="#fdf6ee" opacity="0.12"/>
-          <path d="M55 150 C48 150 42 144 42 137 L42 90 C42 65 60 45 90 45 L110 45 C138 45 155 63 158 88 L162 137 C162 144 156 150 149 150 Z"
-                fill="#fdf6ee" opacity="0.92"/>
-          <path d="M60 150 L60 168 C60 173 64 177 69 177 L82 177 C87 177 91 173 91 168 L91 150 Z" fill="#fdf6ee" opacity="0.92"/>
-          <path d="M113 150 L113 168 C113 173 117 177 122 177 L135 177 C140 177 144 173 144 168 L144 150 Z" fill="#fdf6ee" opacity="0.92"/>
-          <path d="M52 96 Q100 82 152 96" stroke="#6b3f2a" stroke-width="2.5" fill="none" stroke-dasharray="6 5" opacity="0.55"/>
-          <path d="M52 118 Q100 106 152 118" stroke="#6b3f2a" stroke-width="2.5" fill="none" stroke-dasharray="6 5" opacity="0.55"/>
-          <path d="M90 45 L90 150" stroke="#6b3f2a" stroke-width="2.5" fill="none" stroke-dasharray="6 5" opacity="0.4"/>
+        <!-- Original inline SVG: stylised headlight / light-streak motif,
+             concentric lens rings with a red-to-white radial glow and a few
+             diagonal motion streaks, drawn for this page. -->
+        <svg viewBox="0 0 320 320" xmlns="http://www.w3.org/2000/svg">
+          <defs>
+            <radialGradient id="lensGlow" cx="50%" cy="50%" r="50%">
+              <stop offset="0%" stop-color="#ffffff" stop-opacity="0.95"/>
+              <stop offset="18%" stop-color="#ff6b58" stop-opacity="0.9"/>
+              <stop offset="45%" stop-color="#e0231f" stop-opacity="0.65"/>
+              <stop offset="75%" stop-color="#3a0d0c" stop-opacity="0.35"/>
+              <stop offset="100%" stop-color="#0b0b0d" stop-opacity="0"/>
+            </radialGradient>
+            <linearGradient id="streakGrad" x1="0%" y1="0%" x2="100%" y2="0%">
+              <stop offset="0%" stop-color="#e0231f" stop-opacity="0"/>
+              <stop offset="55%" stop-color="#ff3630" stop-opacity="0.85"/>
+              <stop offset="100%" stop-color="#ffffff" stop-opacity="0.95"/>
+            </linearGradient>
+          </defs>
+          <circle cx="160" cy="160" r="150" fill="url(#lensGlow)"/>
+          <circle cx="160" cy="160" r="118" fill="none" stroke="#ff3630" stroke-width="1.5" opacity="0.55"/>
+          <circle cx="160" cy="160" r="92" fill="none" stroke="#ff8a80" stroke-width="1.2" opacity="0.5"/>
+          <circle cx="160" cy="160" r="66" fill="none" stroke="#ffffff" stroke-width="1.2" opacity="0.45"/>
+          <circle cx="160" cy="160" r="40" fill="none" stroke="#ffffff" stroke-width="2" opacity="0.6"/>
+          <circle cx="160" cy="160" r="18" fill="#ffffff" opacity="0.9"/>
+          <!-- diagonal motion / reflection streaks -->
+          <rect x="-40" y="60" width="420" height="6" rx="3" fill="url(#streakGrad)" opacity="0.5" transform="rotate(-18 160 160)"/>
+          <rect x="-40" y="150" width="420" height="4" rx="2" fill="url(#streakGrad)" opacity="0.4" transform="rotate(-18 160 160)"/>
+          <rect x="-40" y="230" width="420" height="8" rx="4" fill="url(#streakGrad)" opacity="0.35" transform="rotate(-18 160 160)"/>
         </svg>
       </div>
     </div>
   </div>
 
   <main>
+    <section class="interior-section">
+      <div class="interior-graphic" aria-hidden="true">
+        <!-- Original inline SVG: simple line-art car interior, dashboard +
+             steering wheel viewed from a driver's-seat angle, red accent
+             lines on a dark ground. -->
+        <svg viewBox="0 0 320 240" xmlns="http://www.w3.org/2000/svg">
+          <rect x="0" y="0" width="320" height="240" rx="14" fill="#111114"/>
+          <!-- dashboard sweep -->
+          <path d="M10 190 C 60 130, 260 130, 310 190" fill="none" stroke="#3a3a42" stroke-width="3"/>
+          <path d="M10 200 C 60 140, 260 140, 310 200" fill="none" stroke="#e0231f" stroke-width="2" opacity="0.7"/>
+          <!-- steering wheel -->
+          <circle cx="120" cy="160" r="56" fill="none" stroke="#f5f1ea" stroke-width="4" opacity="0.85"/>
+          <circle cx="120" cy="160" r="16" fill="none" stroke="#f5f1ea" stroke-width="3" opacity="0.85"/>
+          <path d="M120 144 L120 120" stroke="#f5f1ea" stroke-width="3" opacity="0.85"/>
+          <path d="M104 172 L74 190" stroke="#f5f1ea" stroke-width="3" opacity="0.85"/>
+          <path d="M136 172 L166 190" stroke="#f5f1ea" stroke-width="3" opacity="0.85"/>
+          <!-- instrument cluster glow -->
+          <circle cx="120" cy="120" r="10" fill="#e0231f" opacity="0.5"/>
+          <!-- dash vents -->
+          <rect x="220" y="118" width="46" height="16" rx="4" fill="none" stroke="#e0231f" stroke-width="2" opacity="0.75"/>
+          <path d="M226 122 h34 M226 126 h34 M226 130 h34" stroke="#e0231f" stroke-width="1" opacity="0.5"/>
+          <!-- windshield line -->
+          <path d="M20 70 C 80 40, 240 40, 300 70" fill="none" stroke="#3a3a42" stroke-width="2"/>
+          <path d="M20 70 L10 190 M300 70 L310 190" stroke="#3a3a42" stroke-width="2"/>
+        </svg>
+      </div>
+      <div class="interior-text">
+        <h2>Cut to fit, built to last</h2>
+        <p>
+          Every roll is chosen with the finished interior in mind - the right hand, the right
+          stitch pattern, the right stretch for a clean, tailored fit whether it's going onto a
+          hatchback bench seat or a three-seater sofa back home.
+        </p>
+      </div>
+    </section>
+
     <section>
       <h2>What we supply</h2>
       <div class="categories">
@@ -271,10 +401,10 @@
             <!-- Original inline SVG: car door / trim panel motif -->
             <svg viewBox="0 0 48 48" xmlns="http://www.w3.org/2000/svg">
               <path d="M8 6 h28 a4 4 0 0 1 4 4 v28 a4 4 0 0 1 -4 4 h-28 a4 4 0 0 1 -4 -4 v-28 a4 4 0 0 1 4 -4 z"
-                    fill="none" stroke="#6b3f2a" stroke-width="2.5"/>
-              <path d="M12 16 h24" stroke="#6b3f2a" stroke-width="2"/>
-              <rect x="12" y="22" width="12" height="14" rx="2" fill="none" stroke="#6b3f2a" stroke-width="2"/>
-              <circle cx="32" cy="29" r="2.4" fill="#6b3f2a"/>
+                    fill="none" stroke="#e0231f" stroke-width="2.5"/>
+              <path d="M12 16 h24" stroke="#e0231f" stroke-width="2"/>
+              <rect x="12" y="22" width="12" height="14" rx="2" fill="none" stroke="#e0231f" stroke-width="2"/>
+              <circle cx="32" cy="29" r="2.4" fill="#e0231f"/>
             </svg>
           </div>
           <div>
@@ -286,8 +416,8 @@
           <div class="icon" aria-hidden="true">
             <!-- Original inline SVG: car mat / floor tread motif -->
             <svg viewBox="0 0 48 48" xmlns="http://www.w3.org/2000/svg">
-              <rect x="7" y="10" width="34" height="28" rx="4" fill="none" stroke="#6b3f2a" stroke-width="2.5"/>
-              <path d="M13 16 h22 M13 22 h22 M13 28 h22 M13 34 h22" stroke="#6b3f2a" stroke-width="1.6" opacity="0.6"/>
+              <rect x="7" y="10" width="34" height="28" rx="4" fill="none" stroke="#e0231f" stroke-width="2.5"/>
+              <path d="M13 16 h22 M13 22 h22 M13 28 h22 M13 34 h22" stroke="#e0231f" stroke-width="1.6" opacity="0.6"/>
             </svg>
           </div>
           <div>
@@ -299,8 +429,8 @@
           <div class="icon" aria-hidden="true">
             <!-- Original inline SVG: roof lining / headliner arc motif -->
             <svg viewBox="0 0 48 48" xmlns="http://www.w3.org/2000/svg">
-              <path d="M6 34 C6 16 18 6 24 6 C30 6 42 16 42 34" fill="none" stroke="#6b3f2a" stroke-width="2.5"/>
-              <path d="M10 32 C10 18 19 10 24 10 C29 10 38 18 38 32" fill="none" stroke="#6b3f2a" stroke-width="1.6" opacity="0.55" stroke-dasharray="4 4"/>
+              <path d="M6 34 C6 16 18 6 24 6 C30 6 42 16 42 34" fill="none" stroke="#e0231f" stroke-width="2.5"/>
+              <path d="M10 32 C10 18 19 10 24 10 C29 10 38 18 38 32" fill="none" stroke="#e0231f" stroke-width="1.6" opacity="0.55" stroke-dasharray="4 4"/>
             </svg>
           </div>
           <div>
@@ -312,11 +442,11 @@
           <div class="icon" aria-hidden="true">
             <!-- Original inline SVG: sofa / furnishing motif -->
             <svg viewBox="0 0 48 48" xmlns="http://www.w3.org/2000/svg">
-              <path d="M9 26 v-4 a4 4 0 0 1 4 -4 h22 a4 4 0 0 1 4 4 v4" fill="none" stroke="#6b3f2a" stroke-width="2.5"/>
-              <rect x="6" y="26" width="36" height="10" rx="3" fill="none" stroke="#6b3f2a" stroke-width="2.5"/>
-              <rect x="6" y="24" width="6" height="14" rx="2" fill="#6b3f2a" opacity="0.15"/>
-              <rect x="36" y="24" width="6" height="14" rx="2" fill="#6b3f2a" opacity="0.15"/>
-              <path d="M9 36 v4 M39 36 v4" stroke="#6b3f2a" stroke-width="2.5"/>
+              <path d="M9 26 v-4 a4 4 0 0 1 4 -4 h22 a4 4 0 0 1 4 4 v4" fill="none" stroke="#e0231f" stroke-width="2.5"/>
+              <rect x="6" y="26" width="36" height="10" rx="3" fill="none" stroke="#e0231f" stroke-width="2.5"/>
+              <rect x="6" y="24" width="6" height="14" rx="2" fill="#e0231f" opacity="0.2"/>
+              <rect x="36" y="24" width="6" height="14" rx="2" fill="#e0231f" opacity="0.2"/>
+              <path d="M9 36 v4 M39 36 v4" stroke="#e0231f" stroke-width="2.5"/>
             </svg>
           </div>
           <div>
@@ -326,12 +456,12 @@
         </div>
       </div>
       <div class="swatch-strip" aria-hidden="true">
-        <span style="background:#6b3f2a"></span>
-        <span style="background:#8a5638"></span>
-        <span style="background:#b3401f"></span>
-        <span style="background:#2b2118"></span>
-        <span style="background:#d6c9b8"></span>
-        <span style="background:#efe6d8"></span>
+        <span style="background:#e0231f"></span>
+        <span style="background:#8a1f1c"></span>
+        <span style="background:#ff3630"></span>
+        <span style="background:#f5f1ea"></span>
+        <span style="background:#5a544c"></span>
+        <span style="background:#2a2a30"></span>
       </div>
     </section>
 

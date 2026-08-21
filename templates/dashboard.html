@@ -6,51 +6,77 @@
   <meta name="robots" content="noindex, nofollow">
   <title>Rohan Fabrics - Stock Dashboard</title>
   <style>
+    :root {
+      --bg: #0b0b0d;
+      --bg-elevated: #17171b;
+      --bg-elevated-2: #1f1f24;
+      --text: #f5f1ea;
+      --text-muted: #a39c92;
+      --accent: #e0231f;
+      --accent-hover: #ff3630;
+      --border: #2a2a30;
+      --error-bg: #3a1414;
+      --error-border: #7a2c24;
+    }
     * { box-sizing: border-box; }
     body {
       margin: 0;
       font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Arial, sans-serif;
-      background: #f2ede7;
-      color: #2b2118;
+      background: var(--bg);
+      color: var(--text);
     }
     header {
-      background: #6b3f2a;
-      color: #fff;
-      padding: 14px 16px;
+      background: var(--bg-elevated);
+      color: var(--text);
+      padding: 14px 20px;
       font-size: 18px;
-      font-weight: 600;
+      font-weight: 800;
       display: flex;
       justify-content: space-between;
       align-items: center;
       gap: 12px;
       flex-wrap: wrap;
+      border-bottom: 1px solid var(--border);
     }
     header small {
       display: block;
       font-weight: 400;
       font-size: 12px;
-      opacity: 0.85;
+      color: var(--text-muted);
       margin-top: 2px;
     }
     nav a {
-      color: #fff;
+      color: var(--text-muted);
       text-decoration: none;
       font-size: 13px;
-      font-weight: 500;
-      border: 1px solid rgba(255,255,255,0.6);
-      padding: 6px 12px;
+      font-weight: 600;
+      border: 1px solid var(--border);
+      padding: 6px 14px;
       border-radius: 14px;
     }
-    nav a:hover { background: rgba(255,255,255,0.15); }
+    nav a:hover { background: var(--accent); border-color: var(--accent); color: #fff; }
+    nav form.logout-form { display: inline; margin: 0; }
+    nav button.logout-btn {
+      color: var(--text-muted);
+      background: none;
+      font: inherit;
+      font-size: 13px;
+      font-weight: 600;
+      border: 1px solid var(--border);
+      padding: 6px 14px;
+      border-radius: 14px;
+      cursor: pointer;
+    }
+    nav button.logout-btn:hover { background: var(--accent); border-color: var(--accent); color: #fff; }
     main {
       max-width: 960px;
       margin: 0 auto;
-      padding: 20px 16px 40px;
+      padding: 24px 16px 40px;
     }
     .error-banner {
-      background: #fdece4;
-      border: 1px solid #d98c6b;
-      color: #7a3b1e;
+      background: var(--error-bg);
+      border: 1px solid var(--error-border);
+      color: var(--text);
       padding: 14px 16px;
       border-radius: 10px;
       margin-bottom: 16px;
@@ -58,7 +84,7 @@
     }
     .summary {
       font-size: 13px;
-      color: #7a6a58;
+      color: var(--text-muted);
       margin-bottom: 12px;
     }
     .legend {
@@ -71,42 +97,47 @@
       width: 12px;
       height: 12px;
       border-radius: 3px;
-      background: #fdece4;
-      border: 1px solid #d98c6b;
+      background: #3a1414;
+      border: 1px solid var(--accent);
       display: inline-block;
     }
     table {
       width: 100%;
       border-collapse: collapse;
-      background: #fff;
+      background: var(--bg-elevated);
       border-radius: 10px;
       overflow: hidden;
-      box-shadow: 0 1px 3px rgba(0,0,0,0.08);
+      border: 1px solid var(--border);
     }
     th, td {
       text-align: left;
       padding: 10px 12px;
-      border-bottom: 1px solid #f0e8dd;
+      border-bottom: 1px solid var(--border);
       font-size: 14px;
     }
     th {
-      background: #efe6d8;
-      font-weight: 600;
+      background: var(--bg-elevated-2);
+      font-weight: 700;
+      color: var(--text);
       position: sticky;
       top: 0;
     }
+    tbody tr:nth-child(even) { background: var(--bg); }
+    tbody tr:nth-child(odd) { background: var(--bg-elevated); }
     tr.low-stock {
-      background: #fdece4;
+      background: #3a1414 !important;
     }
     tr.low-stock td:first-child::before {
       content: "⚠ ";
+      color: #ff6a5f;
     }
     td.numeric { text-align: right; font-variant-numeric: tabular-nums; }
     .empty {
       padding: 24px;
       text-align: center;
-      color: #7a6a58;
+      color: var(--text-muted);
     }
+    .empty a { color: var(--accent); }
   </style>
 </head>
 <body>
@@ -120,6 +151,9 @@
       <a href="/catalog">Catalog</a>
       <a href="/stock-in">Bulk Stock-In</a>
       <a href="/analytics">Analytics</a>
+      <form class="logout-form" method="post" action="/logout">
+        <button type="submit" class="logout-btn">Logout</button>
+      </form>
     </nav>
   </header>
   <main>

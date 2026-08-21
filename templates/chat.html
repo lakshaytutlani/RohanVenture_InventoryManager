@@ -6,45 +6,71 @@
   <meta name="robots" content="noindex, nofollow">
   <title>Rohan Fabrics - Stock Chat</title>
   <style>
+    :root {
+      --bg: #0b0b0d;
+      --bg-elevated: #17171b;
+      --bg-elevated-2: #1f1f24;
+      --text: #f5f1ea;
+      --text-muted: #a39c92;
+      --accent: #e0231f;
+      --accent-hover: #ff3630;
+      --border: #2a2a30;
+      --error-bg: #3a1414;
+      --error-border: #7a2c24;
+    }
     * { box-sizing: border-box; }
     body {
       margin: 0;
       font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Arial, sans-serif;
-      background: #f2ede7;
-      color: #2b2118;
+      background: var(--bg);
+      color: var(--text);
       display: flex;
       flex-direction: column;
       height: 100vh;
     }
     header {
-      background: #6b3f2a;
-      color: #fff;
-      padding: 14px 16px;
+      background: var(--bg-elevated);
+      color: var(--text);
+      padding: 14px 20px;
       font-size: 18px;
-      font-weight: 600;
+      font-weight: 800;
       display: flex;
       justify-content: space-between;
       align-items: center;
       gap: 12px;
       flex-wrap: wrap;
+      border-bottom: 1px solid var(--border);
     }
     header small {
       display: block;
       font-weight: 400;
       font-size: 12px;
-      opacity: 0.85;
+      color: var(--text-muted);
       margin-top: 2px;
     }
     nav a {
-      color: #fff;
+      color: var(--text-muted);
       text-decoration: none;
       font-size: 13px;
-      font-weight: 500;
-      border: 1px solid rgba(255,255,255,0.6);
-      padding: 6px 12px;
+      font-weight: 600;
+      border: 1px solid var(--border);
+      padding: 6px 14px;
       border-radius: 14px;
     }
-    nav a:hover { background: rgba(255,255,255,0.15); }
+    nav a:hover { background: var(--accent); border-color: var(--accent); color: #fff; }
+    nav form.logout-form { display: inline; margin: 0; }
+    nav button.logout-btn {
+      color: var(--text-muted);
+      background: none;
+      font: inherit;
+      font-size: 13px;
+      font-weight: 600;
+      border: 1px solid var(--border);
+      padding: 6px 14px;
+      border-radius: 14px;
+      cursor: pointer;
+    }
+    nav button.logout-btn:hover { background: var(--accent); border-color: var(--accent); color: #fff; }
     #messages {
       flex: 1;
       overflow-y: auto;
@@ -63,49 +89,58 @@
     }
     .bubble.staff {
       align-self: flex-end;
-      background: #d9f2d0;
+      background: #3a1414;
+      border: 1px solid var(--accent);
+      color: var(--text);
       border-bottom-right-radius: 4px;
     }
     .bubble.bot {
       align-self: flex-start;
-      background: #ffffff;
-      border: 1px solid #e3d9cd;
+      background: var(--bg-elevated-2);
+      border: 1px solid var(--border);
+      color: var(--text);
       border-bottom-left-radius: 4px;
     }
     .bubble.bot.error {
-      border-color: #d98c6b;
-      background: #fdece4;
+      border-color: var(--error-border);
+      background: var(--error-bg);
     }
     form {
       display: flex;
       gap: 8px;
       padding: 12px;
-      background: #fff;
-      border-top: 1px solid #e3d9cd;
+      background: var(--bg-elevated);
+      border-top: 1px solid var(--border);
     }
     input[type="text"] {
       flex: 1;
       padding: 12px 14px;
       border-radius: 20px;
-      border: 1px solid #d6c9b8;
+      border: 1px solid var(--border);
+      background: var(--bg-elevated-2);
+      color: var(--text);
       font-size: 15px;
       outline: none;
     }
+    input[type="text"]:focus { border-color: var(--accent); }
     button {
-      padding: 0 20px;
+      padding: 0 22px;
       border-radius: 20px;
       border: none;
-      background: #6b3f2a;
+      background: var(--accent);
       color: #fff;
       font-size: 15px;
+      font-weight: 700;
       cursor: pointer;
     }
+    button:hover { background: var(--accent-hover); }
     button:disabled { opacity: 0.6; cursor: default; }
     .hint {
-      padding: 8px 16px;
+      padding: 8px 20px;
       font-size: 12px;
-      color: #7a6a58;
-      background: #f2ede7;
+      color: var(--text-muted);
+      background: var(--bg-elevated);
+      border-bottom: 1px solid var(--border);
     }
   </style>
 </head>
@@ -120,6 +155,9 @@
       <a href="/dashboard">Dashboard</a>
       <a href="/stock-in">Bulk Stock-In</a>
       <a href="/analytics">Analytics</a>
+      <form class="logout-form" method="post" action="/logout">
+        <button type="submit" class="logout-btn">Logout</button>
+      </form>
     </nav>
   </header>
   <div class="hint">
