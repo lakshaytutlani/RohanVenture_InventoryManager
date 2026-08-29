@@ -13,7 +13,7 @@ from dataclasses import dataclass
 from typing import Dict, List, Optional, Tuple
 
 # ---------------------------------------------------------------------------
-# Real catalog: 5 fixed product names across 3 real shops. Catalog membership
+# Real catalog: 8 fixed product names across 3 real shops. Catalog membership
 # (which (product, variant) pairs actually exist) is dynamic - read from the
 # store at call time via resolve_item()/close_matches() below - never a
 # hardcoded list. The catalog starts empty; items are added by hand via the
@@ -26,11 +26,15 @@ PRODUCTS: List[str] = [
     "Polynova Sakka",
     "BMD roof",
     "BUS Print",
+    "Matting",
+    "Mangolian",
+    "Polynova Nappa",
 ]
 
 # Sorted longest-first so prefix/suffix matching in resolve_item() always
-# tries the more specific name first (no two of these five actually overlap,
-# but this keeps the matching order well-defined if the list ever grows).
+# tries the more specific name first (verified none of these eight overlap as
+# substrings of one another, but this keeps the matching order well-defined
+# if the list grows further).
 _PRODUCTS_BY_LENGTH = sorted(PRODUCTS, key=len, reverse=True)
 
 SHOPS: List[str] = ["R1-KELTRON", "R2-ALAM", "R3"]

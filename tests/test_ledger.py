@@ -193,6 +193,9 @@ def test_catalog_starts_empty_and_seed_is_a_no_op():
         "Polynova Sakka",
         "BMD roof",
         "BUS Print",
+        "Matting",
+        "Mangolian",
+        "Polynova Nappa",
     ]
     assert ledger.SHOPS == ["R1-KELTRON", "R2-ALAM", "R3"]
 

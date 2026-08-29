@@ -8,7 +8,8 @@ understands the same kind of short text commands.
 
 **What it does:** sell (subtract stock), restock (add stock), live stock
 query, and a low-stock "needs reorder" view - all against the real catalog of
-5 products (Phoenix 0.8, Mayur E60 0.8, Polynova Sakka, BMD roof, BUS Print)
+8 products (Phoenix 0.8, Mayur E60 0.8, Polynova Sakka, BMD roof, BUS Print,
+Matting, Mangolian, Polynova Nappa)
 x variant (colour/design, product-specific) x 3 shops (R1-KELTRON, R2-ALAM,
 R3). The catalog starts **empty** - there's no fixed pre-seeded list of
 products x variants; the owner adds each real (product, variant) item by hand
@@ -96,9 +97,9 @@ Open `http://localhost:5000` in a browser.
 
 Since the catalog starts empty, go to `http://localhost:5000/catalog` and use
 the "Add Item" form to add each real (product, variant) pair - pick one of
-the 5 fixed product names (Phoenix 0.8, Mayur E60 0.8, Polynova Sakka, BMD
-roof, BUS Print) and type the variant (a colour for most products, a design
-name for BUS Print). Each new item starts at 0 stock across all 3 shops.
+the 8 fixed product names (Phoenix 0.8, Mayur E60 0.8, Polynova Sakka, BMD
+roof, BUS Print, Matting, Mangolian, Polynova Nappa) and type the variant (a
+colour for most products, a design name for BUS Print). Each new item starts at 0 stock across all 3 shops.
 `/catalog` also lists everything added so far.
 
 ## 7. Use the chat
@@ -132,8 +133,8 @@ the three shops.
 | `add <qty>m <variant> <product>, R1-KELTRON` (or any shop, or `restock ...`) | Adds `<qty>` to that shop's stock |
 | `stock <variant> <product>` (or `query ...` / `check ...`) | Shows quantity per shop + total |
 
-`<product>` must be one of the 5 fixed product names (e.g. `Phoenix 0.8`,
-`Mayur E60 0.8`); `<variant>` is whatever's already been added for that
+`<product>` must be one of the 8 fixed product names (e.g. `Phoenix 0.8`,
+`Mayur E60 0.8`, `Matting`); `<variant>` is whatever's already been added for that
 product via `/catalog` (case-insensitive). The comma before the shop is
 optional (`sell 5m Royal Blue Phoenix 0.8 R1-KELTRON` also works), and shop
 codes are case-insensitive. The `m` unit suffix on the quantity is also
