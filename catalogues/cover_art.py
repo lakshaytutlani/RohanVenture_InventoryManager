@@ -20,7 +20,7 @@ BUS_SEAT_IN = "M300 880C420 862 580 862 700 880C722 940 738 1010 740 1078C620 10
 # Size of one photo tile on the drawing, so grain and quilting look true to
 # scale. Ranges not listed fill the whole panel with a single photo.
 TILE = {"Mayur 0.8": 230, "Mayur Nappa 2.0": 560, "Mayur Sakka 0.8": 520, "Mayur Sakka Pro 0.9": 330, "Mayur Kabbo 0.95": 420, "Mayur Turkish Leather": 330,
-        "Stanley": 420, "Sherpa": 330, "Embroidered Leatherette": 330, "Velvet": 330, "Turkish Print Suede": 420}
+        "Stanley": 420, "Polynova Sherpa": 330, "Embroidered Leatherette": 330, "Velvet": 330, "Turkish Print Suede": 420}
 
 
 def _material(photo, box):
@@ -298,7 +298,7 @@ def drawing(slug, photo_url):
             (armchair, (find(tl, "XUV Cherry"), find(tl, "XUV Cherry")), 70, 1100, 400),
             (tote, (find(tl, "Tan"), find(tl, "Black"), "#2a201c"), 930, 1115, 350)])
     elif slug == "sherpa":
-        h = "Sherpa"
+        h = "Polynova Sherpa"
         art = scene(find(h, "Coffee"), (find(h, "Tan"), find(h, "Beige")), [
             (car_seat, (find(h, "Black"), find(h, "Tan")), 500, 1040, 390),
             (backpack, (find(h, "Tan"), find(h, "Coffee")), 90, 1130, 370),

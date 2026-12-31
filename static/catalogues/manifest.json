@@ -1,7 +1,7 @@
 [
   {
     "slug": "full-range",
-    "version": "9d61e00be0",
+    "version": "c85d1844d0",
     "sections": [
       {
         "name": "Mayur 0.8",
@@ -40,7 +40,7 @@
         "page": 12
       },
       {
-        "name": "Sherpa",
+        "name": "Polynova Sherpa",
         "page": 13
       },
       {
@@ -217,16 +217,16 @@
   },
   {
     "slug": "sherpa",
-    "version": "e77813755c",
+    "version": "e7b1da2a0a",
     "sections": [
       {
-        "name": "Sherpa",
+        "name": "Polynova Sherpa",
         "page": 2
       }
     ],
     "page_width": 1323,
     "page_height": 1871,
-    "title": "Sherpa",
+    "title": "Polynova Sherpa",
     "description": "Bajra design, 0.8 mm thickness. For seat covers, sofas, chairs and bags.",
     "file": "rohan-fabrics-sherpa.pdf",
     "cover": "sherpa.jpg",
