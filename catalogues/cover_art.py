@@ -193,6 +193,20 @@ def office_chair(body, insert):
             + _panel(seat, body, (160, 660, 680, 210)) + _stitch("M206 790C340 824 660 824 794 790", "#f5f1ea") + pads)
 
 
+def rolls(fabrics):
+    """Three rolls of fabric in a stack, seen from the end."""
+    out = _shadow(500, 905, 440)
+    places = ((40, 610), (110, 350), (75, 90))
+    for fabric, (x, y) in zip(fabrics, places):
+        body = f"M{x + 120} {y}L{x + 800} {y}C{x + 880} {y} {x + 880} {y + 280} {x + 800} {y + 280}L{x + 120} {y + 280}Z"
+        end = f"M{x + 120} {y}C{x + 20} {y} {x + 20} {y + 280} {x + 120} {y + 280}C{x + 220} {y + 280} {x + 220} {y} {x + 120} {y}Z"
+        spiral = "".join(f'<ellipse cx="{x + 120}" cy="{y + 140}" rx="{75 * n / 5:.0f}" ry="{140 * n / 5:.0f}" fill="none" stroke="#000" stroke-opacity=".38" stroke-width="3"/>' for n in (2, 3, 4))
+        out += (_panel(body, fabric, (x + 110, y - 5, 780, 290), .6) + _panel(end, fabric, (x + 30, y - 5, 180, 290), .35) + spiral
+                + f'<ellipse cx="{x + 120}" cy="{y + 140}" rx="20" ry="38" fill="#c79a62" stroke="#5b3d12" stroke-width="4"/>'
+                f'<ellipse cx="{x + 120}" cy="{y + 140}" rx="11" ry="25" fill="#1a120a"/>')
+    return out
+
+
 def backpack(body, trim):
     shape = "M210 430C214 230 340 160 500 160C660 160 786 230 790 430L812 990C814 1060 780 1094 716 1094L284 1094C220 1094 186 1060 188 990Z"
     flap = "M206 440C212 232 340 156 500 156C660 156 788 232 794 440L798 560C792 640 700 664 500 664C300 664 208 640 202 560Z"

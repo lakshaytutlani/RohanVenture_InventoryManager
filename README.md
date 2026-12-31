@@ -250,6 +250,10 @@ photo's order and label. To change them, follow
 `catalogues/HOW TO UPDATE.md`: edit the photos, double-click
 `catalogues/Update catalogues.command`, check the PDFs, then push.
 
+The build also makes the pictures and the shade finder on the public page
+(`catalogues/website.py`, saved in `static/catalogues/web/`), so new photos show up
+there too.
+
 The build needs Google Chrome, `pymupdf` and `pillow` on your own computer; the
 server needs none of them. These files are separate from the stock catalog on
 the `/catalog` page.

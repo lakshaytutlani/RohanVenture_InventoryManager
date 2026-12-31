@@ -4,576 +4,323 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Rohan Fabrics Pvt. Ltd. - Automotive &amp; Furnishing Fabrics, Karol Bagh</title>
-  <meta name="description" content="Rohan Fabrics Pvt. Ltd. - automotive leatherette and home furnishing fabrics from Karol Bagh, New Delhi, since 1989.">
+  <meta name="description" content="Rohan Fabrics Pvt. Ltd. - leatherette and fabrics for car seats, sofas, chairs, bags and buses. Two showrooms in Karol Bagh, New Delhi, since 1989.">
+  <meta name="theme-color" content="#0b0b0d">
   <style>
     :root {
-      --bg: #0b0b0d;
-      --bg-elevated: #17171b;
-      --bg-elevated-2: #1f1f24;
-      --text: #f5f1ea;
-      --text-muted: #a39c92;
-      --accent: #FFBD58;
-      --accent-hover: #ffc978;
-      --accent-text: #1a1409;
-      --border: #2a2a30;
-      --success-bg: #16321f;
-      --success-border: #2f6b3f;
-      --error-bg: #3a1414;
-      --error-border: #7a2c24;
+      --bg: #0b0b0d; --raised: #17171b; --line: #2c2c33;
+      --text: #f5f1ea; --muted: #b5aea3;
+      --gold: #FFBD58; --gold-light: #ffcf85; --on-gold: #1a1409;
+      --paper: #f3ede2; --ink: #211c17; --ink-muted: #655b50; --paper-line: #d9cfbf;
     }
     * { box-sizing: border-box; }
-    body {
-      margin: 0;
-      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Arial, sans-serif;
-      background: var(--bg);
-      color: var(--text);
-    }
-    header {
-      background: var(--bg-elevated);
-      color: var(--text);
-      padding: 16px 24px;
-      font-size: 18px;
-      font-weight: 800;
-      display: flex;
-      justify-content: space-between;
-      align-items: center;
-      gap: 12px;
-      flex-wrap: wrap;
-      border-bottom: 1px solid var(--border);
-    }
-    header small {
-      display: block;
-      font-weight: 400;
-      font-size: 12px;
-      color: var(--text-muted);
-      margin-top: 2px;
-    }
-    nav a.login-btn {
-      color: var(--accent-text);
-      text-decoration: none;
-      font-size: 13px;
-      font-weight: 700;
-      background: var(--accent);
-      padding: 9px 20px;
-      border-radius: 999px;
-      display: inline-block;
-      letter-spacing: 0.02em;
-      box-shadow: 0 4px 14px rgba(255, 189, 88, 0.35);
-      transition: background 0.15s ease, transform 0.15s ease;
-    }
-    nav a.login-btn:hover { background: var(--accent-hover); transform: translateY(-1px); }
+    html { scroll-behavior: smooth; scroll-padding-top: 76px; }
+    body { margin: 0; background: var(--bg); color: var(--text); font: 16px/1.55 "Avenir Next", "Segoe UI", Roboto, -apple-system, Arial, sans-serif; }
+    img { display: block; max-width: 100%; height: auto; }
+    a { color: inherit; }
+    svg { flex: none; }
+    :focus-visible { outline: 3px solid var(--gold); outline-offset: 3px; }
+    .shades :focus-visible { outline-color: #8a4b00; }
+    .wrap { max-width: 1180px; margin: 0 auto; padding: 0 24px; }
+    h1, h2, h3, p { margin: 0; }
+    h1, h2 { font-weight: 800; letter-spacing: -.025em; line-height: 1.05; text-wrap: balance; }
+    h2 { font-size: clamp(30px, 4.4vw, 46px); }
+    .lead { text-wrap: pretty; margin-top: 14px; max-width: 56ch; font-size: 17px; color: var(--muted); }
 
-    .hero {
-      position: relative;
-      background: radial-gradient(circle at 78% 35%, #241a0d 0%, var(--bg) 55%);
-      color: var(--text);
-      padding: 64px 24px 56px;
-      overflow: hidden;
-      border-bottom: 1px solid var(--border);
-    }
-    .hero-inner {
-      max-width: 1080px;
-      margin: 0 auto;
-      display: flex;
-      align-items: center;
-      gap: 40px;
-      flex-wrap: wrap;
-      position: relative;
-      z-index: 1;
-    }
-    .hero-text { flex: 1 1 380px; }
-    .hero-text .eyebrow {
-      display: inline-block;
-      color: var(--accent);
-      font-size: 12px;
-      font-weight: 700;
-      letter-spacing: 0.14em;
-      text-transform: uppercase;
-      margin-bottom: 14px;
-    }
-    .hero-text h1 {
-      font-size: 42px;
-      font-weight: 800;
-      margin: 0 0 16px;
-      line-height: 1.15;
-      letter-spacing: -0.02em;
-    }
-    .hero-text p {
-      font-size: 16px;
-      line-height: 1.6;
-      color: var(--text-muted);
-      max-width: 560px;
-    }
-    .hero-graphic { flex: 0 0 auto; width: 340px; max-width: 46vw; }
-    .hero-graphic img {
-      width: 100%;
-      height: 340px;
-      object-fit: cover;
-      display: block;
-      border-radius: 20px;
-      border: 1px solid var(--border);
-      box-shadow: 0 20px 60px rgba(255, 189, 88, 0.22);
-    }
+    .bar { position: sticky; top: 0; z-index: 5; background: var(--bg); border-bottom: 1px solid var(--line); }
+    .bar .wrap { display: flex; align-items: center; gap: 26px; min-height: 64px; }
+    .brand { margin-right: auto; font-size: 19px; font-weight: 800; letter-spacing: -.02em; text-decoration: none; white-space: nowrap; }
+    .bar nav { display: flex; align-items: center; gap: 26px; }
+    .bar nav a { display: inline-flex; align-items: center; min-height: 44px; font-size: 15px; font-weight: 600; color: var(--muted); text-decoration: none; }
+    .bar nav a:hover { color: var(--text); }
 
-    /* Halftone dot-pattern decorative accent, in the spirit of the corner
-       dot-scatter motif used in the brand catalogue - a fading radial dot
-       grid, drawn here purely in CSS. Subtle, low-opacity, non-interactive. */
-    .dot-accent {
-      position: absolute;
-      width: 260px;
-      height: 260px;
-      background-image: radial-gradient(circle, rgba(245, 241, 234, 0.4) 1.4px, transparent 1.6px);
-      background-size: 16px 16px;
-      -webkit-mask-image: radial-gradient(circle at center, #000 0%, transparent 70%);
-              mask-image: radial-gradient(circle at center, #000 0%, transparent 70%);
-      opacity: 0.5;
-      pointer-events: none;
-      z-index: 0;
-    }
-    .dot-accent--tr { top: -30px; right: -30px; }
-    .dot-accent--bl { bottom: -50px; left: -20px; }
+    .button { display: inline-flex; align-items: center; justify-content: center; gap: 10px; min-height: 48px; padding: 0 24px; border: 1.5px solid var(--gold); border-radius: 999px; background: var(--gold); color: var(--on-gold); font: inherit; font-weight: 700; text-decoration: none; cursor: pointer; transition: background .15s; }
+    .button:hover { background: var(--gold-light); }
+    .button.quiet { background: none; color: var(--gold); }
+    .button.quiet:hover { background: rgba(255, 189, 88, .12); }
+    .button:disabled { opacity: .6; cursor: default; }
 
-    main {
-      max-width: 1080px;
-      margin: 0 auto;
-      padding: 40px 24px 56px;
-    }
-    section {
-      background: var(--bg-elevated);
-      border: 1px solid var(--border);
-      border-radius: 12px;
-      padding: 28px;
-      margin-bottom: 24px;
-    }
-    section h2 {
-      margin: 0 0 20px;
-      font-size: 20px;
-      font-weight: 800;
-      letter-spacing: -0.01em;
-      color: var(--text);
-    }
+    .hero { overflow: hidden; background: radial-gradient(ellipse 52% 70% at 74% 52%, #5b3d19, transparent 72%); }
+    .hero .wrap { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.12fr); align-items: center; gap: 32px; padding-top: 52px; padding-bottom: 60px; }
+    .hero h1 { font-size: clamp(40px, 5.7vw, 68px); }
+    .hero .lead { max-width: 44ch; }
+    .actions { display: flex; flex-wrap: wrap; gap: 12px; margin-top: 30px; }
 
-    /* Interior illustration section */
-    .interior-section {
-      display: flex;
-      align-items: center;
-      gap: 36px;
-      flex-wrap: wrap;
-      padding: 32px 28px;
-    }
-    .interior-graphic { flex: 0 0 auto; width: 300px; max-width: 42vw; }
-    .interior-graphic img {
-      width: 100%;
-      height: 220px;
-      object-fit: cover;
-      display: block;
-      border-radius: 14px;
-      border: 1px solid var(--border);
-    }
-    .interior-text { flex: 1 1 300px; }
-    .interior-text h2 { margin-bottom: 10px; }
-    .interior-text p { margin: 0; color: var(--text-muted); font-size: 15px; line-height: 1.6; }
+    .section { padding: 84px 0; }
 
-    /* Photo strip: a second real-photography moment further down the page,
-       pairing a photo with a short line of copy. */
-    .photo-strip {
-      display: flex;
-      align-items: center;
-      gap: 36px;
-      flex-wrap: wrap-reverse;
-      padding: 32px 28px;
-    }
-    .photo-strip-media { flex: 0 0 auto; width: 300px; max-width: 42vw; }
-    .photo-strip-media img {
-      width: 100%;
-      height: 220px;
-      object-fit: cover;
-      display: block;
-      border-radius: 14px;
-      border: 1px solid var(--border);
-    }
-    .photo-strip-text { flex: 1 1 300px; }
-    .photo-strip-text h2 { margin-bottom: 10px; }
-    .photo-strip-text p { margin: 0; color: var(--text-muted); font-size: 15px; line-height: 1.6; }
+    /* Catalogues: the covers do the talking. */
+    .shelf { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 40px 24px; margin-top: 40px; }
+    .book { display: flex; flex-direction: column; min-width: 0; }
+    .book .cover { display: block; overflow: hidden; border-radius: 4px 10px 10px 4px; box-shadow: 0 0 0 1px var(--line), 0 18px 34px -12px #000; transition: transform .25s, box-shadow .25s; }
+    .book .cover img { width: 100%; height: auto; }
+    .book:hover .cover { transform: translateY(-6px); box-shadow: 0 0 0 1px var(--gold), 0 26px 40px -12px #000; }
+    .book .row { display: flex; align-items: center; gap: 10px; margin-top: 16px; }
+    .book h3 { flex: 1; min-width: 0; font-size: 17px; font-weight: 700; line-height: 1.25; }
+    .book h3 a { text-decoration: none; }
+    .book h3 a:hover { color: var(--gold); }
+    .get { display: grid; place-items: center; flex: none; width: 44px; height: 44px; border: 1.5px solid var(--line); border-radius: 50%; color: var(--gold); transition: background .15s, color .15s, border-color .15s; }
+    .get:hover { background: var(--gold); border-color: var(--gold); color: var(--on-gold); }
 
-    .categories {
-      display: grid;
-      grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
-      gap: 18px;
-    }
-    .category {
-      display: flex;
-      gap: 14px;
-      align-items: flex-start;
-      background: var(--bg-elevated-2);
-      border: 1px solid var(--border);
-      border-radius: 10px;
-      padding: 18px;
-      transition: border-color 0.15s ease;
-    }
-    .category:hover { border-color: var(--accent); }
-    .category {
-      flex-direction: column;
-      align-items: stretch;
-      padding: 0;
-      overflow: hidden;
-    }
-    .category .photo {
-      width: 100%;
-      height: 150px;
-      object-fit: cover;
-      display: block;
-      border-bottom: 1px solid var(--border);
-    }
-    .category .body { padding: 16px 18px 18px; }
-    .category .icon {
-      flex: 0 0 auto;
-      width: 56px;
-      height: 56px;
-      background: var(--bg);
-      border: 1px solid var(--accent);
-      border-radius: 10px;
-      display: flex;
-      align-items: center;
-      justify-content: center;
-    }
-    .category .icon svg { width: 32px; height: 32px; }
-    .category h3 {
-      margin: 0 0 4px;
-      font-size: 15px;
-      font-weight: 700;
-      color: var(--text);
-    }
-    .category p {
-      margin: 0;
-      font-size: 13px;
-      color: var(--text-muted);
-      line-height: 1.5;
-    }
-    .section-intro { margin: -10px 0 20px; color: var(--text-muted); font-size: 15px; line-height: 1.6; }
-    .catalogues {
-      display: grid;
-      grid-template-columns: repeat(auto-fill, minmax(270px, 1fr));
-      gap: 18px;
-    }
-    .catalogue {
-      display: flex;
-      gap: 16px;
-      padding: 14px;
-      background: var(--bg-elevated-2);
-      border: 1px solid var(--border);
-      border-radius: 10px;
-      color: var(--text);
-      text-decoration: none;
-      transition: border-color 0.15s ease;
-    }
-    .catalogue:first-child { grid-column: 1 / -1; }
-    .catalogue h3 a { color: inherit; text-decoration: none; }
-    .catalogue:hover, .catalogue:focus-within { border-color: var(--accent); }
-    .catalogue img { flex: 0 0 auto; width: 92px; height: 130px; object-fit: cover; border-radius: 4px; }
-    .catalogue .info { display: flex; flex-direction: column; min-width: 0; }
-    .catalogue h3 { margin: 0 0 4px; font-size: 15px; font-weight: 700; }
-    .catalogue p { margin: 0 0 8px; font-size: 13px; line-height: 1.45; color: var(--text-muted); }
-    .catalogue .get { margin-top: auto; display: flex; flex-wrap: wrap; align-items: center; gap: 4px 14px; }
-    .catalogue .get a { display: inline-flex; align-items: center; min-height: 44px; font-size: 13px; font-weight: 700; color: var(--accent); }
-    .catalogue .get .open { padding: 0 22px; border-radius: 999px; background: var(--accent); color: var(--accent-text); text-decoration: none; }
-    .catalogue .get .open:hover { background: var(--accent-hover); }
-    .hero-text .catalogue-link {
-      display: inline-block;
-      margin-top: 10px;
-      padding: 12px 24px;
-      border-radius: 999px;
-      background: var(--accent);
-      color: var(--accent-text);
-      font-size: 14px;
-      font-weight: 700;
-      text-decoration: none;
-    }
-    .hero-text .catalogue-link:hover { background: var(--accent-hover); }
-    .details {
-      display: flex;
-      gap: 32px;
-      flex-wrap: wrap;
-    }
-    .details .block { flex: 1 1 240px; }
-    .details h3 {
-      font-size: 12px;
-      text-transform: uppercase;
-      letter-spacing: 0.08em;
-      color: var(--accent);
-      font-weight: 700;
-      margin: 0 0 8px;
-    }
-    .details p, .details a {
-      margin: 0;
-      font-size: 15px;
-      color: var(--text);
-      line-height: 1.6;
-    }
-    .details a { color: var(--accent); text-decoration: none; }
-    .details a:hover { color: var(--accent-hover); text-decoration: underline; }
-    .swatch-strip {
-      display: flex;
-      gap: 8px;
-      margin-top: 18px;
-    }
-    .swatch-strip span {
-      width: 28px;
-      height: 28px;
-      border-radius: 6px;
-      display: inline-block;
-      border: 1px solid rgba(255,255,255,0.08);
-    }
+    .feature { display: grid; grid-template-columns: minmax(0, 300px) minmax(0, 1fr); align-items: center; gap: 48px; margin-top: 40px; padding: 36px 44px; border-radius: 18px; background: linear-gradient(100deg, #3a2710, var(--raised) 70%); }
+    .feature h3 { font-size: 34px; font-weight: 800; letter-spacing: -.02em; line-height: 1.1; }
+    .feature p { margin-top: 10px; max-width: 46ch; color: var(--muted); }
+    .feature .cover { display: block; border-radius: 4px 10px 10px 4px; overflow: hidden; box-shadow: 0 20px 40px -10px #000; }
+    .feature .cover img { width: 100%; height: auto; }
 
-    .field { margin-bottom: 14px; }
-    label {
-      display: block;
-      font-size: 12px;
-      font-weight: 700;
-      color: var(--accent);
-      margin-bottom: 4px;
-      letter-spacing: 0.01em;
+    /* Shade finder, on paper: colours are easier to judge on a light page. */
+    .shades { background: var(--paper); color: var(--ink); }
+    .shades .lead { color: var(--ink-muted); }
+    .picks { display: flex; flex-wrap: wrap; gap: 10px; margin: 30px 0 26px; }
+    .pick { display: inline-flex; align-items: center; gap: 9px; min-height: 44px; padding: 0 17px 0 11px; border: 1.5px solid var(--paper-line); border-radius: 999px; background: #fffdf8; color: var(--ink); font: inherit; font-size: 15px; font-weight: 600; cursor: pointer; }
+    .pick i { width: 22px; height: 22px; border-radius: 50%; box-shadow: inset 0 0 0 1px rgba(0, 0, 0, .16); }
+    .pick:hover { border-color: var(--ink-muted); }
+    .pick[aria-pressed="true"] { background: var(--ink); border-color: var(--ink); color: #fff; }
+    .wall { display: grid; grid-template-columns: repeat(8, minmax(0, 1fr)); gap: 20px 12px; }
+    .shade { min-width: 0; font-size: 13px; line-height: 1.3; color: var(--ink-muted); text-decoration: none; }
+    .shade img { width: 100%; height: auto; aspect-ratio: 1; border-radius: 8px; margin-bottom: 8px; background: var(--paper-line); transition: transform .2s; }
+    .shade:hover img { transform: scale(1.05); }
+    .shade b { display: block; font-size: 14px; color: var(--ink); overflow-wrap: anywhere; }
+    .shade[hidden] { display: none; }
+    .more { margin-top: 32px; text-align: center; }
+    .more .button { background: none; border-color: var(--ink); color: var(--ink); }
+    .more .button:hover { background: var(--ink); color: #fff; }
+    .shades .note { margin-top: 26px; font-size: 14px; color: var(--ink-muted); }
+
+    .uses { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 24px; margin-top: 40px; }
+    .use { display: block; padding: 22px 26px 26px; border-radius: 18px; background: var(--raised); text-decoration: none; transition: background .2s; }
+    .use:hover { background: #212127; }
+    .use img { width: min(100%, 250px); height: auto; margin: 0 auto 12px; transition: transform .25s; }
+    .use:hover img { transform: scale(1.04); }
+    .use h3 { font-size: 21px; font-weight: 700; }
+    .use p { margin-top: 4px; font-size: 15px; color: var(--muted); }
+
+    .seat { display: grid; grid-template-columns: 1fr 1fr; background: var(--raised); }
+    .seat img { width: 100%; height: 100%; max-height: 560px; object-fit: cover; }
+    .seat > div { align-self: center; max-width: 560px; padding: 56px 48px; }
+
+    .visit { display: grid; grid-template-columns: minmax(0, 1.15fr) minmax(0, 1fr); gap: 56px; align-items: start; }
+    .shop { padding: 24px 0; border-top: 1px solid var(--line); }
+    .shop:first-of-type { margin-top: 30px; }
+    .shop h3 { font-size: 21px; font-weight: 700; }
+    .shop p { margin: 6px 0 8px; color: var(--muted); }
+    .shop a, .reach a { display: inline-flex; align-items: center; gap: 8px; min-height: 44px; color: var(--gold); font-weight: 700; text-decoration: none; }
+    .shop a:hover, .reach a:hover { text-decoration: underline; }
+    .reach { padding-top: 18px; border-top: 1px solid var(--line); display: flex; flex-wrap: wrap; gap: 0 28px; }
+    .ask { padding: 34px; border-radius: 18px; background: var(--raised); }
+    .ask h2 { font-size: 30px; }
+    .ask > p { margin: 8px 0 22px; color: var(--muted); }
+    .field { margin-bottom: 16px; }
+    label { display: block; margin-bottom: 6px; font-size: 14px; font-weight: 600; }
+    input, textarea { width: 100%; padding: 12px 14px; border: 1px solid #4a4a54; border-radius: 10px; background: var(--bg); color: var(--text); font: inherit; }
+    textarea { min-height: 96px; resize: vertical; }
+    ::placeholder { color: #8f887e; }
+    .ask .button { width: 100%; }
+    /* Honeypot field: hidden from people, but still in the page so that bots
+       which fill in every field give themselves away. */
+    .hp-field { position: absolute; left: -9999px; width: 1px; height: 1px; overflow: hidden; }
+    .form-result { display: none; margin-top: 14px; padding: 12px 14px; border: 1px solid; border-radius: 10px; font-size: 15px; }
+    .form-result.ok { display: block; background: #16321f; border-color: #2f6b3f; }
+    .form-result.error { display: block; background: #3a1414; border-color: #7a2c24; }
+
+    footer { border-top: 1px solid var(--line); font-size: 14px; color: var(--muted); }
+    footer .wrap { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 4px 24px; padding-top: 18px; padding-bottom: 18px; }
+    footer a { display: inline-flex; align-items: center; min-height: 44px; }
+
+    @media (max-width: 980px) {
+      .shelf { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+      .wall { grid-template-columns: repeat(6, minmax(0, 1fr)); }
+      .visit { grid-template-columns: minmax(0, 1fr); }
     }
-    input[type="text"], input[type="tel"], textarea {
-      width: 100%;
-      padding: 10px 12px;
-      border-radius: 6px;
-      border: 1px solid var(--border);
-      background: var(--bg-elevated-2);
-      color: var(--text);
-      font-size: 14px;
-      outline: none;
-      font-family: inherit;
+    @media (max-width: 760px) {
+      .wrap { padding: 0 18px; }
+      .section { padding: 60px 0; }
+      .bar .section-link { display: none; }
+      .hero .wrap { grid-template-columns: minmax(0, 1fr); gap: 20px; padding-top: 36px; padding-bottom: 40px; }
+      .hero { background: radial-gradient(ellipse 90% 40% at 50% 76%, #5b3d19, transparent 72%); }
+      .shelf { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 30px 16px; }
+      .book .row { align-items: flex-start; margin-top: 12px; }
+      .book h3 { font-size: 15px; padding-top: 4px; }
+      .feature { grid-template-columns: minmax(0, 1fr); gap: 24px; padding: 24px; }
+      .feature .cover { max-width: 230px; }
+      .feature h3 { font-size: 28px; }
+      .picks { flex-wrap: nowrap; overflow-x: auto; margin-left: -18px; margin-right: -18px; padding: 4px 18px; scrollbar-width: none; }
+      .pick { flex: none; }
+      .wall { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+      .uses { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px; }
+      .use { padding: 14px 16px 18px; }
+      .use h3 { font-size: 17px; }
+      .use p { font-size: 14px; line-height: 1.4; }
+      .seat { grid-template-columns: minmax(0, 1fr); }
+      .seat img { max-height: 340px; }
+      .seat > div { padding: 36px 18px 44px; }
+      .ask { padding: 24px 20px; }
     }
-    input[type="text"]:focus, input[type="tel"]:focus, textarea:focus {
-      border-color: var(--accent);
-    }
-    textarea { resize: vertical; min-height: 70px; }
-    button {
-      padding: 11px 24px;
-      border-radius: 20px;
-      border: none;
-      background: var(--accent);
-      color: var(--accent-text);
-      font-size: 14px;
-      font-weight: 700;
-      cursor: pointer;
-      transition: background 0.15s ease;
-    }
-    button:hover { background: var(--accent-hover); }
-    button:disabled { opacity: 0.6; cursor: default; }
-    .form-result {
-      margin-top: 12px;
-      padding: 10px 12px;
-      border-radius: 8px;
-      font-size: 13px;
-      border: 1px solid transparent;
-      display: none;
-    }
-    .form-result.ok {
-      display: block;
-      background: var(--success-bg);
-      border-color: var(--success-border);
-      color: var(--text);
-    }
-    .form-result.error {
-      display: block;
-      background: var(--error-bg);
-      border-color: var(--error-border);
-      color: var(--text);
-    }
-    .contact-wrap {
-      display: flex;
-      gap: 32px;
-      flex-wrap: wrap;
-    }
-    /* Honeypot field: hidden from sighted and screen-reader users alike, but
-       still present in the DOM/tab order-free so bots that blindly fill
-       every form field trip it. Real visitors never see or fill it in. */
-    .hp-field {
-      position: absolute;
-      left: -9999px;
-      width: 1px;
-      height: 1px;
-      overflow: hidden;
-    }
-    .contact-wrap form { flex: 1 1 300px; }
-    .contact-wrap .contact-info { flex: 1 1 220px; }
-    .contact-wrap .contact-info p { color: var(--text-muted); font-size: 14px; line-height: 1.6; }
-    footer {
-      text-align: center;
-      font-size: 12px;
-      color: var(--text-muted);
-      padding: 20px;
-      border-top: 1px solid var(--border);
+    @media (prefers-reduced-motion: reduce) {
+      html { scroll-behavior: auto; }
+      * { transition: none !important; }
     }
   </style>
 </head>
 <body>
-  <header>
-    <div>
-      Rohan Fabrics Pvt. Ltd.
-      <small>Karol Bagh, New Delhi &middot; since 1989</small>
+  <svg width="0" height="0" style="position:absolute" aria-hidden="true">
+    <symbol id="i-download" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><path d="M12 4v11M7.5 10.8 12 15.3l4.5-4.5M5 20h14"/></symbol>
+    <symbol id="i-phone" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 4h4l2 5-2.6 1.6a11 11 0 0 0 5 5L15 13l5 2v4a1.8 1.8 0 0 1-2 1.8A15.5 15.5 0 0 1 3.2 6 1.8 1.8 0 0 1 5 4z"/></symbol>
+    <symbol id="i-pin" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 21s7-6.2 7-11.500a7 7 0 0 0-14 0C5 14.8 12 21 12 21z"/><circle cx="12" cy="9.5" r="2.5"/></symbol>
+  </svg>
+
+  <header class="bar">
+    <div class="wrap">
+      <a class="brand" href="/">Rohan Fabrics</a>
+      <nav aria-label="Main">
+        {% if catalogues %}<a class="section-link" href="#catalogues">Catalogues</a>{% endif %}
+        {% if shades %}<a class="section-link" href="#shades">Shades</a>{% endif %}
+        <a class="section-link" href="#visit">Showrooms</a>
+        <a href="/login">Login</a>
+      </nav>
     </div>
-    <nav>
-      <a class="login-btn" href="/login">Login</a>
-    </nav>
   </header>
 
-  <div class="hero">
-    <div class="dot-accent dot-accent--tr" aria-hidden="true"></div>
-    <div class="dot-accent dot-accent--bl" aria-hidden="true"></div>
-    <div class="hero-inner">
-      <div class="hero-text">
-        <span class="eyebrow">Since 1989 &middot; Karol Bagh, New Delhi</span>
-        <h1>Automotive leatherette &amp; home furnishing fabrics, built for the trade</h1>
-        <p>
-          Rohan Fabrics Pvt. Ltd. has supplied car interior leatherette and upholstery-grade
-          fabrics to the trade from our Karol Bagh base for over three decades. From seat
-          covers and roof lining for every make of car, to velvet and upholstery fabric for
-          sofas and furnishing, we stock the rolls workshops and retailers need, ready to cut.
-        </p>
-        {% if catalogues %}
-        <a class="catalogue-link" href="#catalogues">See our catalogues</a>
-        {% endif %}
-      </div>
-      <div class="hero-graphic">
-        <img src="{{ url_for('static', filename='images/interior-seat.png') }}"
-             alt="Rohan Fabrics leatherette car seat and headrest interior">
+  <main>
+    <div class="hero">
+      <div class="wrap">
+        <div>
+          <h1>Leatherette and fabric for seats, sofas and bags</h1>
+          <p class="lead">Rohan Fabrics has supplied workshops, furniture makers and retailers from Karol Bagh, New Delhi since 1989.</p>
+          <div class="actions">
+            {% if catalogues %}<a class="button" href="#catalogues">See the catalogues</a>{% endif %}
+            <a class="button quiet" href="tel:+919899316016"><svg width="19" height="19" aria-hidden="true"><use href="#i-phone"/></svg>98993 16016</a>
+          </div>
+        </div>
+        <img src="{{ url_for('static', filename='catalogues/web/art/hero.webp') }}" width="1500" height="1332" alt="Sofa, chair, car seat and handbag drawn in Rohan Fabrics leatherette">
       </div>
     </div>
-  </div>
-
-  <main>
-    <section class="interior-section">
-      <div class="interior-graphic">
-        <img src="{{ url_for('static', filename='images/interior-gearshift.png') }}"
-             alt="Gear shift knob and dashboard controls trimmed in Rohan Fabrics leatherette">
-      </div>
-      <div class="interior-text">
-        <h2>Cut to fit, built to last</h2>
-        <p>
-          Every roll is chosen with the finished interior in mind - the right hand, the right
-          stitch pattern, the right stretch for a clean, tailored fit whether it's going onto a
-          hatchback bench seat or a three-seater sofa back home.
-        </p>
-      </div>
-    </section>
-
-    <section>
-      <h2>What we supply</h2>
-      <div class="categories">
-        <div class="category">
-          <img class="photo" src="{{ url_for('static', filename='images/category-seatcovers.png') }}" alt="Close-up of a tailored black leatherette car seat and headrest">
-          <div class="body">
-            <h3>Seat covers</h3>
-            <p>Tailored and universal-fit leatherette seat covers, in a full range of colours and textures for cars, taxis and commercial vehicles. Our leatherette is water proof and fire retardant.</p>
-          </div>
-        </div>
-        <div class="category">
-          <img class="photo" src="{{ url_for('static', filename='images/category-mats.png') }}" alt="Quilted leatherette car floor mats fitted in a vehicle footwell">
-          <div class="body">
-            <h3>Car mats</h3>
-            <p>Durable rubber-backed and leatherette floor mats cut to size, built to withstand daily wear.</p>
-          </div>
-        </div>
-        <div class="category">
-          <img class="photo" src="{{ url_for('static', filename='images/category-roof.png') }}" alt="Car interior roof lining with ambient starlight headliner detailing">
-          <div class="body">
-            <h3>Roof lining</h3>
-            <p>Headliner fabric and foam-backed lining material for interior roof and pillar trims.</p>
-          </div>
-        </div>
-        <div class="category">
-          <img class="photo" src="{{ url_for('static', filename='images/category-furnishing.png') }}" alt="Living room sofa with upholstered cushions and throw pillows">
-          <div class="body">
-            <h3>Home furnishing fabrics</h3>
-            <p>Velvet and upholstery-grade fabric for sofas, cushions and curtains, in a wide range of weaves and colours.</p>
-          </div>
-        </div>
-      </div>
-      <div class="swatch-strip" aria-hidden="true">
-        <span style="background:#FFBD58"></span>
-        <span style="background:#8a5f1f"></span>
-        <span style="background:#ffc978"></span>
-        <span style="background:#f5f1ea"></span>
-        <span style="background:#5a544c"></span>
-        <span style="background:#2a2a30"></span>
-      </div>
-    </section>
 
     {% if catalogues %}
-    <section id="catalogues">
-      <h2>Our catalogues</h2>
-      <p class="section-intro">Colours, designs and reference codes for every range, to view here or save as a PDF. The same materials go into seat covers, sofas, chairs and bags.</p>
-      <div class="catalogues">
+    <section class="section" id="catalogues">
+      <div class="wrap">
+        <h2>Our catalogues</h2>
+        <p class="lead">Tap a cover to look through it here, or download it to share with a customer.</p>
         {% for c in catalogues %}
-        <div class="catalogue">
-          <a class="cover" href="{{ url_for('view_catalogue', slug=c.slug) }}" tabindex="-1" aria-hidden="true">
-            <img src="{{ url_for('static', filename='catalogues/' ~ c.cover, v=c.version) }}" alt="" loading="lazy">
-          </a>
-          <div class="info">
-            <h3><a href="{{ url_for('view_catalogue', slug=c.slug) }}">{{ c.title }}</a></h3>
-            <p>{{ c.description }}</p>
-            <div class="get">
-              <a class="open" href="{{ url_for('view_catalogue', slug=c.slug) }}" aria-label="View {{ c.title }}">View</a>
-              <a href="{{ url_for('static', filename='catalogues/' ~ c.file) }}" download aria-label="Download {{ c.title }} PDF, {{ c.size_mb }} MB">PDF, {{ c.size_mb }} MB</a>
+        {% set view = url_for('view_catalogue', slug=c.slug) %}
+        {% set pdf = url_for('static', filename='catalogues/' ~ c.file) %}
+        {% if loop.first %}
+        <div class="feature">
+          <a class="cover" href="{{ view }}" tabindex="-1" aria-hidden="true"><img src="{{ url_for('static', filename='catalogues/' ~ c.cover, v=c.version) }}" width="496" height="702" alt=""></a>
+          <div>
+            <h3>{{ c.title }}</h3>
+            <p>{{ c.sections|length }} ranges{% if shades %} and {{ shades|length }} shades{% endif %} in one catalogue. {{ c.description }}</p>
+            <div class="actions">
+              <a class="button" href="{{ view }}">Open catalogue</a>
+              <a class="button quiet" href="{{ pdf }}" download aria-label="Download {{ c.title }} PDF, {{ c.size_mb }} MB"><svg width="20" height="20" aria-hidden="true"><use href="#i-download"/></svg>Download</a>
             </div>
           </div>
         </div>
+        <div class="shelf">
+        {% else %}
+          <article class="book">
+            <a class="cover" href="{{ view }}" tabindex="-1" aria-hidden="true"><img src="{{ url_for('static', filename='catalogues/' ~ c.cover, v=c.version) }}" width="496" height="702" alt="" loading="lazy"></a>
+            <div class="row">
+              <h3><a href="{{ view }}">{{ c.title }}</a></h3>
+              <a class="get" href="{{ pdf }}" download title="Download PDF" aria-label="Download {{ c.title }} PDF, {{ c.size_mb }} MB"><svg width="21" height="21" aria-hidden="true"><use href="#i-download"/></svg></a>
+            </div>
+          </article>
+        {% endif %}
+        {% if loop.last %}</div>{% endif %}
         {% endfor %}
       </div>
     </section>
     {% endif %}
 
-    <section class="photo-strip">
-      <div class="photo-strip-media">
-        <img src="{{ url_for('static', filename='images/interior-speedometer.png') }}"
-             alt="Speedometer detail from a Rohan Fabrics-trimmed car interior">
+    {% if shades %}
+    <section class="section shades" id="shades">
+      <div class="wrap">
+        <h2>Find your shade</h2>
+        <p class="lead">Pick a colour to see it in every range. Tap a shade to open its catalogue page.</p>
+        <div class="picks" role="group" aria-label="Colour">
+          <button class="pick" type="button" data-family="all" aria-pressed="true"><i style="background:conic-gradient(#1d1d20,#8d8b86,#ddd2bd,#a8623a,#b3202c,#1d4fc4,#e0a81f,#1d1d20)"></i>All</button>
+          {% set dots = ['#1d1d20', '#8d8b86', '#ddd2bd', '#a8623a', '#b3202c', '#1d4fc4', 'linear-gradient(120deg,#e0a81f 33%,#d9622b 33% 66%,#45b9ae 66%)'] %}
+          {% for family in families %}
+          <button class="pick" type="button" data-family="{{ loop.index0 }}" aria-pressed="false"><i style="background:{{ dots[loop.index0] }}"></i>{{ family }}</button>
+          {% endfor %}
+        </div>
+        <div class="wall" id="wall">
+          {% for s in shades %}
+          <a class="shade" href="{{ url_for('view_catalogue', slug=s.slug) }}#page-{{ s.page }}" data-family="{{ s.family }}" data-light="{{ s.light }}"{% if loop.index > 24 %} hidden{% endif %}><img src="{{ url_for('static', filename='catalogues/web/shades/' ~ s.file) }}" width="300" height="300" alt="" loading="lazy"><b>{{ s.name or s.code }}</b>{{ s.range }}{% if s.name %}, {{ s.code }}{% endif %}</a>
+          {% endfor %}
+        </div>
+        <p class="more"><button class="button" type="button" id="more">Show all {{ shades|length }} shades</button></p>
+        <p class="note">Colours can look different on a screen. Please check a sample before you order.</p>
       </div>
-      <div class="photo-strip-text">
-        <h2>Finished to the last stitch</h2>
-        <p>
-          From dashboard trims to instrument surrounds, our leatherette holds its shape and
-          colour long after the rest of the interior has seen daily wear - the kind of finish
-          workshops and retailers can put their name behind.
-        </p>
+    </section>
+    {% endif %}
+
+    <section class="section">
+      <div class="wrap">
+        <h2>What will you make?</h2>
+        <div class="uses">
+          {% for picture, title, text, slug in [
+            ('seat-covers', 'Seat covers', 'Water proof, fire retardant leatherette, plain, perforated or quilted.', 'embroidered-leatherette'),
+            ('sofas-chairs', 'Sofas and chairs', 'Velvet, print suede and soft leatherette for home and office.', 'car-furnishing-fabrics'),
+            ('bags', 'Bags', 'Nappa and quilted leatherette in everyday and bright colours.', 'mayur-nappa-2'),
+            ('car-mats', 'Car mats', 'Matting in leaf, barfi, chain and plain designs.', 'car-matting'),
+            ('roof-lining', 'Roof lining', 'Non-woven roof fabric backed with imported foam.', 'car-furnishing-fabrics'),
+            ('bus-seats', 'Bus seats', 'Woven designs, laminated or unlaminated.', 'bus-fabric')] %}
+          <a class="use" href="{{ url_for('view_catalogue', slug=slug) if catalogues else '#visit' }}">
+            <img src="{{ url_for('static', filename='catalogues/web/art/' ~ picture ~ '.webp') }}" width="800" height="800" alt="" loading="lazy">
+            <h3>{{ title }}</h3>
+            <p>{{ text }}</p>
+          </a>
+          {% endfor %}
+        </div>
       </div>
     </section>
 
-    <section>
-      <h2>Visit or call us</h2>
-      <div class="details">
-        <div class="block">
-          <h3>Address</h3>
-          <p>2209/65, Abdul Aziz Rd, Block 37J,<br>Naiwala, Karol Bagh,<br>New Delhi, Delhi, 110005</p>
-        </div>
-        <div class="block">
-          <h3>Phone</h3>
-          <p><a href="tel:+919899316016">9899316016</a></p>
-        </div>
-        <div class="block">
-          <h3>Since</h3>
-          <p>1989 &middot; serving Karol Bagh and the wider trade for over three decades.</p>
-        </div>
+    <div class="seat">
+      <img src="{{ url_for('static', filename='images/finished-seats.jpg') }}" width="870" height="783" alt="Black car seats finished with white diamond-stitched panels" loading="lazy">
+      <div>
+        <h2>See it on the seat</h2>
+        <p class="lead">Diamond-stitched panels on finished car seats. The same quilting comes in tan, coffee, cherry red, grey and more.</p>
+        {% if catalogues %}<div class="actions"><a class="button quiet" href="{{ url_for('view_catalogue', slug='embroidered-leatherette') }}">See the quilted designs</a></div>{% endif %}
       </div>
-    </section>
+    </div>
 
-    <section>
-      <h2>Get in touch</h2>
-      <div class="contact-wrap">
-        <form id="contact-form" autocomplete="off">
+    <section class="section" id="visit">
+      <div class="wrap visit">
+        <div>
+          <h2>Two showrooms in Karol Bagh</h2>
+          <p class="lead">Come and feel the material before you buy.</p>
+          <div class="shop">
+            <h3>Abdul Aziz Road</h3>
+            <p>2209/65, Abdul Aziz Road, Block 37J, Naiwala,<br>Karol Bagh, New Delhi 110005</p>
+            <a href="https://www.google.com/maps/search/?api=1&amp;query=2209%2F65+Abdul+Aziz+Road+Karol+Bagh+New+Delhi+110005" target="_blank" rel="noopener"><svg width="19" height="19" aria-hidden="true"><use href="#i-pin"/></svg>Get directions<span class="hp-field"> to Abdul Aziz Road</span></a>
+          </div>
+          <div class="shop">
+            <h3>Keltron Chamber</h3>
+            <p>18/7-8, Basement, Keltron Chamber, Arya Samaj Road,<br>Karol Bagh, New Delhi 110005</p>
+            <a href="https://www.google.com/maps/search/?api=1&amp;query=Keltron+Chamber+Arya+Samaj+Road+Karol+Bagh+New+Delhi+110005" target="_blank" rel="noopener"><svg width="19" height="19" aria-hidden="true"><use href="#i-pin"/></svg>Get directions<span class="hp-field"> to Keltron Chamber</span></a>
+          </div>
+          <div class="reach">
+            <a href="tel:+919899316016">98993 16016</a>
+            <a href="tel:+919811139534">98111 39534</a>
+            <a href="tel:+919910406016">99104 06016</a>
+            <a href="mailto:rohanfabrics@yahoo.com">rohanfabrics@yahoo.com</a>
+          </div>
+        </div>
+        <div class="ask">
+          <h2>Ask for a price</h2>
+          <p>Tell us the shade and how much you need. We'll call you back with price and stock.</p>
+        <form id="contact-form">
           <div class="field">
             <label for="contact-name">Name *</label>
-            <input type="text" id="contact-name" name="name" required>
+            <input type="text" id="contact-name" name="name" autocomplete="name" required>
           </div>
           <div class="field">
             <label for="contact-phone">Phone *</label>
-            <input type="tel" id="contact-phone" name="phone" required>
+            <input type="tel" id="contact-phone" name="phone" autocomplete="tel" required>
           </div>
           <div class="field">
-            <label for="contact-requirements">Requirements (optional)</label>
-            <textarea id="contact-requirements" name="requirements" placeholder="e.g. seat covers for a sedan, or velvet fabric for a 3-seater sofa"></textarea>
+            <label for="contact-requirements">What do you need? (optional)</label>
+            <textarea id="contact-requirements" name="requirements" placeholder="e.g. Mayur 0.8 in Tan for 10 sets of seat covers"></textarea>
           </div>
           <!-- Honeypot: real visitors never see this field (see .hp-field
                CSS). Left blank by default; if a bot fills it in, the server
@@ -582,17 +329,17 @@
             <label for="contact-website">Website</label>
             <input type="text" id="contact-website" name="website" tabindex="-1" autocomplete="off" value="">
           </div>
-          <button type="submit" id="contact-submit">Send</button>
+          <button class="button" type="submit" id="contact-submit">Send enquiry</button>
           <div id="contact-result" class="form-result" role="status" aria-live="polite"></div>
         </form>
-        <div class="contact-info">
-          <p>Tell us what you're looking for and our team will get back to you with pricing and availability.</p>
         </div>
       </div>
     </section>
   </main>
 
-  <footer>Rohan Fabrics Pvt. Ltd. &middot; Karol Bagh, New Delhi</footer>
+  <footer>
+    <div class="wrap"><span>Rohan Fabrics Pvt. Ltd., Karol Bagh, New Delhi</span></div>
+  </footer>
 
   <script>
     const contactForm = document.getElementById("contact-form");
@@ -650,6 +397,29 @@
         contactSubmit.disabled = false;
       }
     });
+
+    // Shade finder: filter by colour family, lightest last. "All" keeps the
+    // mixed order from the server and starts with the first few rows.
+    const wall = document.getElementById("wall");
+    if (wall) {
+      const shades = [...wall.children];
+      const picks = [...document.querySelectorAll(".pick")];
+      const more = document.getElementById("more");
+      const FIRST = 24;
+      function show(family, everything) {
+        const all = family === "all";
+        const chosen = shades.filter((s) => all || s.dataset.family === family);
+        if (!all) chosen.sort((a, b) => a.dataset.light - b.dataset.light);
+        shades.forEach((s) => { s.hidden = true; });
+        chosen.forEach((s, n) => { s.hidden = !everything && n >= FIRST; wall.append(s); });
+        more.hidden = everything || chosen.length <= FIRST;
+        more.textContent = `Show all ${chosen.length} shades`;
+        picks.forEach((p) => p.setAttribute("aria-pressed", String(p.dataset.family === family)));
+      }
+      let current = "all";
+      picks.forEach((p) => p.addEventListener("click", () => { current = p.dataset.family; show(current, false); }));
+      more.addEventListener("click", () => show(current, true));
+    }
   </script>
 </body>
 </html>

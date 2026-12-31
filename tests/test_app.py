@@ -76,7 +76,8 @@ def test_root_renders_about_page_with_no_auth(anon_client):
     html = response.get_data(as_text=True)
     assert "Rohan Fabrics Pvt. Ltd." in html
     assert "1989" in html
-    assert "2209/65, Abdul Aziz Rd" in html
+    assert "2209/65, Abdul Aziz Road" in html
+    assert "18/7-8, Basement, Keltron Chamber" in html
     assert "9899316016" in html
     assert "Login" in html
     assert 'href="/login"' in html
@@ -427,6 +428,24 @@ def test_catalogue_viewer_shows_every_page_with_no_auth(anon_client):
             page = f"/static/catalogues/pages/{catalogue['slug']}/{number:02d}.webp"
             assert page in html
             assert anon_client.get(page).status_code == 200
+
+
+def test_shade_finder_links_each_shade_to_a_real_catalogue_page(anon_client):
+    pages = {c["slug"]: c["pages"] for c in flask_app_module.PDF_CATALOGUES}
+    shades = flask_app_module.SHADES["shades"]
+    html = anon_client.get("/").get_data(as_text=True)
+    assert shades
+    for shade in shades:
+        assert 1 < shade["page"] < pages[shade["slug"]]
+        assert f'/view/{shade["slug"]}#page-{shade["page"]}' in html
+        assert anon_client.get(f"/static/catalogues/web/shades/{shade['file']}").status_code == 200
+
+
+def test_about_page_renders_without_shades(anon_client, monkeypatch):
+    monkeypatch.setattr(flask_app_module, "SHADES", {"families": [], "shades": []})
+    response = anon_client.get("/")
+    assert response.status_code == 200
+    assert "Find your shade" not in response.get_data(as_text=True)
 
 
 def test_catalogue_viewer_unknown_slug_is_404(anon_client):

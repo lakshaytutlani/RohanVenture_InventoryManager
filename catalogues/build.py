@@ -19,11 +19,14 @@ import sys
 import tempfile
 from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
+from urllib.parse import urlparse
+from urllib.request import url2pathname
 
 import fitz  # PyMuPDF
 from PIL import Image, ImageOps
 
 import cover_art
+import website
 
 HERE = Path(__file__).resolve().parent
 PHOTOS = HERE / "photos"
@@ -242,8 +245,7 @@ def cover_html(title, desc, art):
             "<div><b>98993 16016</b>98111 39534</div></div></div>")
 
 
-def draw_cover(slug, ranges, tmp):
-    """Draw the artwork in Chrome and save it as one flat A4 image."""
+def photo_finder(slug, ranges):
     def photo_url(name, code):
         for item in ranges[name]:
             if code is None or item["code"] == code:
@@ -251,7 +253,12 @@ def draw_cover(slug, ranges, tmp):
         # The colour was renamed or removed: use the first one instead.
         print(f'Note: the {slug} cover uses {name} "{code}", which has no photo now. Using another colour.')
         return ranges[name][0]["image"]
+    return photo_url
 
+
+def draw_cover(slug, ranges, tmp):
+    """Draw the artwork in Chrome and save it as one flat A4 image."""
+    photo_url = photo_finder(slug, ranges)
     page, shot, art = tmp / f"{slug}-art.html", tmp / f"{slug}-art.png", tmp / f"{slug}-art.jpg"
     page.write_text(f"<!doctype html><style>body{{margin:0}}</style>{cover_art.drawing(slug, photo_url)}", encoding="utf-8")
     run_chrome(slug, tmp, "--window-size=840,1188", "--force-device-scale-factor=2", "--hide-scrollbars",
@@ -356,14 +363,19 @@ def main():
         tmp = Path(folder)
         ranges = load_ranges(tmp)
         with ThreadPoolExecutor(3) as pool:
+            web = pool.submit(website.draw, photo_finder("website", ranges), run_chrome, tmp, tmp / "web" / "art")
             manifest = list(pool.map(lambda entry: build(entry, ranges, tmp), CATALOGUES))
+            web.result()
+        shades = website.shades(ranges, manifest, pages_of, lambda item: url2pathname(urlparse(item["image"]).path), tmp / "web" / "shades")
+        (tmp / "web" / "shades.json").write_text(json.dumps({"families": website.FAMILIES, "shades": shades}), encoding="utf-8")
         # Only replace the published files once every catalogue has built.
         OUT.mkdir(parents=True, exist_ok=True)
         for m in manifest:
             for name in (m["file"], m["cover"]):
                 (OUT / name).write_bytes((tmp / name).read_bytes())
-        shutil.rmtree(OUT / "pages", ignore_errors=True)
-        shutil.copytree(tmp / "pages", OUT / "pages")
+        for folder in ("pages", "web"):
+            shutil.rmtree(OUT / folder, ignore_errors=True)
+            shutil.copytree(tmp / folder, OUT / folder)
         # Drop the files of catalogues that no longer exist.
         current = {name for m in manifest for name in (m["file"], m["cover"])}
         for old in [*OUT.glob("*.pdf"), *OUT.glob("*.jpg")]:

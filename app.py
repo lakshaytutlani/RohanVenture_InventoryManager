@@ -273,13 +273,27 @@ def _load_catalogues():
 PDF_CATALOGUES = _load_catalogues()
 
 
+def _load_shades():
+    """Every shade in the catalogues, for the shade finder on the public page.
+    Without the file the page simply leaves that section out."""
+    try:
+        path = Path(app.static_folder) / "catalogues" / "web" / "shades.json"
+        return json.loads(path.read_text(encoding="utf-8"))
+    except (OSError, ValueError):
+        app.logger.exception("Could not load the shade list")
+        return {"families": [], "shades": []}
+
+
+SHADES = _load_shades()
+
+
 @app.route("/")
 def about():
     """Public About page - real business info, no auth required. Replaces
     the old root (the internal chat tool moved to /chat - see index() below).
     Per spec Boundaries: this route itself never touches the store; only the
     contact form's POST /contact does."""
-    return render_template("about.html", catalogues=PDF_CATALOGUES)
+    return render_template("about.html", catalogues=PDF_CATALOGUES, **SHADES)
 
 
 @app.route("/view/<slug>")
