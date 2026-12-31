@@ -126,9 +126,9 @@ h1, h2 { font-weight: 800; letter-spacing: -.02em; line-height: 1.02 }
 .row { flex: 1; min-height: 0; display: flex; gap: 1mm }
 .tile { flex: 1; min-width: 0; position: relative }
 .tile img { width: 100%; height: 100% }
-.tile div { position: absolute; left: 0; bottom: 0; max-width: 100%; background: #0b0b0d; padding: 1.6mm 3.2mm 1.5mm 2.8mm; line-height: 1.2 }
+.tile div { position: absolute; left: 2mm; bottom: 2mm; max-width: calc(100% - 4mm); background: #fffdf8; color: #1d1a17; border-radius: 1.6mm; padding: 1.3mm 2.8mm 1.2mm; line-height: 1.2 }
 .tile b { display: block; font-size: 11.5pt; font-weight: 700 }
-.tile span { display: block; font-size: 9pt; color: #d5cec3 }
+.tile span { display: block; font-size: 9pt; font-weight: 500; color: #4d463f }
 .pf { position: absolute; inset: auto 14mm 3.4mm 14mm; display: flex; justify-content: space-between; font-size: 9pt; color: #b5aea3 }
 
 .contents { padding: 18mm 0 0 }
