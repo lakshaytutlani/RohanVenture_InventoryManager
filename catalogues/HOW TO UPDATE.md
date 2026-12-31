@@ -18,6 +18,9 @@ colour or design. The file name controls both the order and the label:
 | Add a colour | Add a photo, such as `28 M-28 - Olive.jpg` |
 | Remove a colour | Move its photo out of the folder |
 
+A whole new range also needs a line in `RANGES` (and in `CATALOGUES`, if it
+should appear outside the Full Range) at the top of `build.py`.
+
 Gaps in the numbers are fine. Use JPG or PNG photos, ideally square, taken in
 even light and at least 1000 pixels wide.
 

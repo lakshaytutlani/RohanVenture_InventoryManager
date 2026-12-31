@@ -8,9 +8,9 @@ Needs pymupdf, pillow and Google Chrome (set CHROME to its path if it isn't in
 the default macOS location).
 """
 
-import colorsys
 import html
 import json
+import math
 import os
 import re
 import subprocess
@@ -44,6 +44,8 @@ RANGES = {
     "Mayur Turkish Leather": ("RF-20", ["1.2 mm+ quality", "Zero peel off"] + STRETCH),
     "Polynova Nappa": ("RF-15", STRETCH),
     "Stanley": ("RF-18", ["Tumbled", "1 mm thickness", "Leather look"]),
+    "Coventry": ("", []),
+    "Matting": ("", ["Leaf, barfi, chain and plain"]),
     "Embroidered Leatherette": ("", ["Diamond quilting", "Plain and perforated"]),
     "Auto Roof Fabric": ("", ["Non-woven", "Imported foam", "15+ colours"]),
     "BMD Car Fabric": ("", ["Prints and plains", "Imported foam"]),
@@ -52,19 +54,19 @@ RANGES = {
     "Turkish Print Suede": ("", ["Furnishing", "Heavy GSM", "Imported"]),
 }
 
-# slug, title, description, ranges (None = all), cover: a photo in covers/, or
-# (columns, rows) for a wall of that catalogue's own photos
+# slug, title, description, ranges (None = all), cover photo in covers/
 CATALOGUES = [
-    ("full-range", "Full Range", "Every leatherette and fabric range in one catalogue.", None, (6, 6)),
+    ("full-range", "Full Range", "Every leatherette and fabric range in one catalogue.", None, "cover-front-seats.jpg"),
     ("mayur-leatherette", "Mayur Leatherette", "Mayur 0.8, New Nappa, Sakka PU, Kabbo and Turkish.",
-     ["Mayur 0.8", "Mayur New Nappa", "Mayur Sakka PU", "Mayur Kabbo 0.95", "Mayur Turkish Leather"], (5, 5)),
-    ("nappa-stanley", "Polynova Nappa & Stanley", "Soft nappa and tumbled leather-look leatherette.",
-     ["Polynova Nappa", "Stanley"], (4, 4)),
+     ["Mayur 0.8", "Mayur New Nappa", "Mayur Sakka PU", "Mayur Kabbo 0.95", "Mayur Turkish Leather"], "cover-back-seat.jpg"),
+    ("nappa-stanley", "Nappa, Stanley & Coventry", "Polynova Nappa, Stanley and Coventry leatherette.",
+     ["Polynova Nappa", "Stanley", "Coventry"], "cover-front-seats.jpg"),
     ("embroidered-leatherette", "Embroidered Leatherette", "Diamond-quilted designs for seat covers.",
-     ["Embroidered Leatherette"], "seat-2.jpg"),
+     ["Embroidered Leatherette"], "cover-back-seat.jpg"),
+    ("car-matting", "Car Matting", "Leaf, barfi, chain and plain designs.", ["Matting"], "cover-matting.jpg"),
     ("car-furnishing-fabrics", "Car & Furnishing Fabrics", "Auto roof, BMD, velvet and print suede.",
-     ["Auto Roof Fabric", "BMD Car Fabric", "Velvet", "Turkish Print Suede"], (4, 4)),
-    ("bus-fabric", "Bus Fabric", "Woven seat fabric designs for buses and coaches.", ["Bus Fabric"], "bus.jpg"),
+     ["Auto Roof Fabric", "BMD Car Fabric", "Velvet", "Turkish Print Suede"], "cover-velvet.jpg"),
+    ("bus-fabric", "Bus Fabric", "Woven seat fabric designs for buses and coaches.", ["Bus Fabric"], "cover-bus.jpg"),
 ]
 
 CSS = """
@@ -78,14 +80,19 @@ a { color: inherit; text-decoration: none }
 img { display: block; object-fit: cover }
 h1, h2 { font-weight: 800; letter-spacing: -.02em; line-height: 1.02 }
 
-.wall { position: absolute; inset: 0 0 auto 0; height: 224mm; display: grid }
-.wall img, .wall-photo { width: 100%; height: 100%; min-height: 0 }
-.panel { position: absolute; inset: 186mm 0 0 0; background: #0b0b0d; clip-path: polygon(0 0, 100% 34mm, 100% 100%, 0 100%);
-  padding: 25mm 16mm 12mm; display: flex; flex-direction: column }
-.panel .brand { font-size: 13pt; font-weight: 700 }
-.panel h1 { font-size: 44pt; color: #FFBD58; margin: 4mm 0 3mm; max-width: 175mm }
-.panel p { font-size: 13pt; color: #d5cec3 }
-.panel .foot { margin-top: auto; display: flex; justify-content: space-between; font-size: 10.5pt; color: #d5cec3 }
+.cover > img, .cover > svg { position: absolute; inset: 0; width: 100%; height: 100% }
+.cover .name { position: absolute; left: 14mm; top: 21mm }
+.cover .since { font-size: 13pt; font-style: italic; font-weight: 500 }
+.cover .name b { display: block; font-size: 71pt; line-height: .98; font-weight: 800; letter-spacing: -.025em; margin: 3mm 0 2.5mm }
+.cover .name span { font-size: 17pt; font-weight: 700 }
+.ribbon { position: absolute; left: 0; top: 196mm; width: 210mm; height: 23mm; background: #0b0b0d }
+.shade { position: absolute; inset: 219mm 0 0 0; background: rgba(11, 11, 13, .8) }
+.ribbon img { position: absolute; top: 0; width: 34mm; height: 23mm; clip-path: polygon(7mm 0, 33.4mm 0, 26.4mm 100%, 0 100%) }
+.cover .what { position: absolute; left: 14mm; right: 14mm; top: 227mm }
+.cover h1 { font-size: 35pt; color: #FFBD58 }
+.cover p { font-size: 12.5pt; margin-top: 2mm }
+.cover .foot { position: absolute; left: 14mm; right: 14mm; bottom: 11mm; display: flex; justify-content: space-between; font-size: 10pt; line-height: 1.45 }
+.cover .foot b { display: block }
 
 .hero { position: absolute; inset: 0 0 auto 0; height: 74mm }
 .hero .strip { position: absolute; top: 0; height: 74mm; width: 52mm; clip-path: polygon(20mm 0, 52mm 0, 32mm 100%, 0 100%) }
@@ -167,9 +174,8 @@ def load_ranges(tmp):
                 continue
             image.thumbnail((1000, 1000) if min(image.size) * 1.4 < max(image.size) else (680, 680), Image.LANCZOS)
             image.save(thumb, quality=82)
-            r, g, b = image.resize((1, 1), Image.BOX).getpixel((0, 0))
             items.append({"order": (int(match.group(1)), path.name), "code": code, "name": name,
-                          "image": thumb.as_uri(), "hls": colorsys.rgb_to_hls(r / 255, g / 255, b / 255)})
+                          "image": thumb.as_uri()})
         if not items:
             problems.append(f'Folder "{folder.name}" has no photos.')
             continue
@@ -202,29 +208,44 @@ def spread(items, count):
     return [items[int(n * len(items) / count)] for n in range(count)]
 
 
-def by_colour(items):
-    greys = sorted((i for i in items if i["hls"][2] < .12), key=lambda i: i["hls"][1])
-    colours = sorted((i for i in items if i["hls"][2] >= .12), key=lambda i: ((i["hls"][0] + .08) % 1, i["hls"][1]))
-    return greys + colours
-
-
 def img(item, extra=""):
     return f'<img src="{item["image"]}"{extra}>'
 
 
-def cover_html(cover, items):
-    if isinstance(cover, str):
-        return f'<div class="wall"><img src="{(COVERS / cover).as_uri()}"></div>'
-    cols, rows = cover
-    tiles = "".join(img(i) for i in spread(by_colour(items), cols * rows))
-    return (f'<div class="wall" style="grid-template-columns:repeat({cols},1fr);'
-            f'grid-template-rows:repeat({rows},1fr)">{tiles}</div>')
+def halftone(cx, cy, reach, step=2.7):
+    """A fading cluster of dots around (cx, cy) in mm, echoing the older catalogues."""
+    dots, half = [], int(reach / step)
+    for row in range(-half, half + 1):
+        for col in range(-half, half + 1):
+            dx, dy = (col + (row % 2) / 2) * step, row * step * .87
+            angle = math.atan2(dy, dx)
+            edge = reach * (.72 + .2 * math.sin(3 * angle + cx) + .08 * math.sin(7 * angle))
+            size = 1.12 * (1 - math.hypot(dx, dy) / edge)
+            if size > .1:
+                dots.append(f'<circle cx="{cx + dx:.1f}" cy="{cy + dy:.1f}" r="{size:.2f}"/>')
+    return "".join(dots)
+
+
+def cover_html(title, desc, cover, items):
+    ribbon = "".join(img(i, f' style="left:{n * 27 - 7}mm"') for n, i in enumerate(spread(items, 8)))
+    dots = halftone(196, 12, 50) + halftone(207, 176, 42)
+    return (f'<div class="page cover"><img src="{(COVERS / cover).as_uri()}">'
+            f'<svg viewBox="0 0 210 297" fill="#f5f1ea">{dots}</svg>'
+            '<div class="name"><div class="since">Serving generations since 1989</div>'
+            "<b>ROHAN<br>FABRICS</b><span>PVT LTD</span></div>"
+            f'<div class="shade"></div><div class="ribbon">{ribbon}</div><div class="what"><h1>{html.escape(title)}</h1><p>{html.escape(desc)}</p></div>'
+            '<div class="foot"><div><b>2209/65, Abdul Aziz Road</b>Karol Bagh, New Delhi 110005</div>'
+            "<div><b>18/7-8, Basement, Keltron Chamber</b>Arya Samaj Road, Karol Bagh, New Delhi 110005</div>"
+            "<div><b>98993 16016</b>98111 39534</div></div></div>")
 
 
 def range_page(title, items, number, anchor):
     ref, features = RANGES[title]
-    strips = "".join(img(item, f' class="strip" style="left:{84 + n * 32.6}mm"')
-                     for n, item in enumerate(spread(items, 5 if len(items) > 4 else 4)))
+    # Strips must end at the page edge: Chrome shrinks the whole page to fit
+    # anything that sticks out, leaving a white border.
+    lefts = [84 + n * 32.6 for n in range(4)]
+    strips = "".join(img(item, f' class="strip" style="left:{x:.1f}mm;width:{min(52, 210 - x):.1f}mm"')
+                     for x, item in zip(lefts, spread(items, 4)))
     cols = 2 if len(items) <= 4 else 3 if len(items) <= 9 else 4
     rows = ""
     for row in split_evenly(items, -(-len(items) // cols)):
@@ -244,9 +265,7 @@ def render(entry, ranges):
     slug, title, desc, names, cover = entry
     names = names or list(ranges)
     everything = [item for name in names for item in ranges[name]]
-    pages = [f'<div class="page">{cover_html(cover, everything)}<div class="panel">'
-             f'<div class="brand">Rohan Fabrics Pvt. Ltd.</div><h1>{html.escape(title)}</h1><p>{html.escape(desc)}</p>'
-             '<div class="foot"><span>Karol Bagh, New Delhi, since 1989</span><span>98993 16016</span></div></div></div>']
+    pages = [cover_html(title, desc, cover, everything)]
     has_contents = len(names) > 2
     number, listing, body = 3 if has_contents else 2, [], []
     for name in names:
@@ -285,6 +304,10 @@ def build(entry, ranges, tmp):
     doc = fitz.open(raw)
     if len(doc) != expected:
         raise RuntimeError(f"{slug}: expected {expected} pages, got {len(doc)}")
+    for number, sheet in enumerate(doc, 1):
+        corner = sheet.get_pixmap(dpi=72, clip=fitz.Rect(sheet.rect.x1 - 4, sheet.rect.y1 - 4, sheet.rect.x1 - 2, sheet.rect.y1 - 2))
+        if min(corner.pixel(0, 0)) > 245:
+            raise RuntimeError(f"{slug}: page {number} has a white border, something sticks out of the page")
     doc[0].get_pixmap(dpi=60).save(tmp / f"{slug}.jpg", jpg_quality=85)
     doc.save(pdf, garbage=4, deflate=True)
     return {"title": title, "description": desc, "file": pdf.name, "cover": f"{slug}.jpg",

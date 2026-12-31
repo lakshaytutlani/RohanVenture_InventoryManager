@@ -4,8 +4,8 @@
     "description": "Every leatherette and fabric range in one catalogue.",
     "file": "rohan-fabrics-full-range.pdf",
     "cover": "full-range.jpg",
-    "pages": 19,
-    "size_mb": 8.9
+    "pages": 21,
+    "size_mb": 11.0
   },
   {
     "title": "Mayur Leatherette",
@@ -13,15 +13,15 @@
     "file": "rohan-fabrics-mayur-leatherette.pdf",
     "cover": "mayur-leatherette.jpg",
     "pages": 9,
-    "size_mb": 3.1
+    "size_mb": 3.7
   },
   {
-    "title": "Polynova Nappa & Stanley",
-    "description": "Soft nappa and tumbled leather-look leatherette.",
+    "title": "Nappa, Stanley & Coventry",
+    "description": "Polynova Nappa, Stanley and Coventry leatherette.",
     "file": "rohan-fabrics-nappa-stanley.pdf",
     "cover": "nappa-stanley.jpg",
-    "pages": 4,
-    "size_mb": 0.9
+    "pages": 6,
+    "size_mb": 2.1
   },
   {
     "title": "Embroidered Leatherette",
@@ -29,7 +29,15 @@
     "file": "rohan-fabrics-embroidered-leatherette.pdf",
     "cover": "embroidered-leatherette.jpg",
     "pages": 4,
-    "size_mb": 1.1
+    "size_mb": 1.7
+  },
+  {
+    "title": "Car Matting",
+    "description": "Leaf, barfi, chain and plain designs.",
+    "file": "rohan-fabrics-car-matting.pdf",
+    "cover": "car-matting.jpg",
+    "pages": 3,
+    "size_mb": 1.8
   },
   {
     "title": "Car & Furnishing Fabrics",
@@ -37,7 +45,7 @@
     "file": "rohan-fabrics-car-furnishing-fabrics.pdf",
     "cover": "car-furnishing-fabrics.jpg",
     "pages": 7,
-    "size_mb": 2.8
+    "size_mb": 3.2
   },
   {
     "title": "Bus Fabric",
@@ -45,6 +53,6 @@
     "file": "rohan-fabrics-bus-fabric.pdf",
     "cover": "bus-fabric.jpg",
     "pages": 4,
-    "size_mb": 2.7
+    "size_mb": 3.1
   }
 ]
