@@ -26,6 +26,7 @@ import fitz  # PyMuPDF
 from PIL import Image, ImageOps
 
 import cover_art
+import cover_photos
 import website
 
 HERE = Path(__file__).resolve().parent
@@ -73,7 +74,7 @@ ORIGINAL = {
     "Bus Fabric": "Original fabric of Volvo, Eicher and other bus brands",
 }
 
-# slug, title, description, ranges (None = all). Each cover is drawn by cover_art.py
+# slug, title, description, ranges (None = all). Covers: cover_photos.py
 CATALOGUES = [
     ("full-range", "Full Range", "Materials for seat covers, sofas, chairs, bags and more.", None),
     ("mayur-08", "Mayur 0.8", f"27 colours in a grained leather finish. {USES}", ["Mayur 0.8"]),
@@ -256,15 +257,24 @@ def photo_finder(slug, ranges):
     return photo_url
 
 
+def photo_path(slug, ranges):
+    url = photo_finder(slug, ranges)
+    return lambda name, code: url2pathname(urlparse(url(name, code)).path)
+
+
 def draw_cover(slug, ranges, tmp):
-    """Draw the artwork in Chrome and save it as one flat A4 image."""
-    photo_url = photo_finder(slug, ranges)
-    page, shot, art = tmp / f"{slug}-art.html", tmp / f"{slug}-art.png", tmp / f"{slug}-art.jpg"
-    page.write_text(f"<!doctype html><style>body{{margin:0}}</style>{cover_art.drawing(slug, photo_url)}", encoding="utf-8")
-    run_chrome(slug, tmp, "--window-size=840,1188", "--force-device-scale-factor=2", "--hide-scrollbars",
-               f"--screenshot={shot}", page.as_uri())
-    with Image.open(shot) as image:
-        image.convert("RGB").save(art, quality=88)
+    """Make the cover picture as one flat A4 image: a photo, or the car mats."""
+    art = tmp / f"{slug}-art.jpg"
+    picture = cover_photos.cover(slug, photo_path(slug, ranges))
+    if picture is None:
+        if slug != "car-matting":
+            raise RuntimeError(f"{slug} has no cover picture. Add one to cover_photos.py.")
+        page, shot = tmp / f"{slug}-art.html", tmp / f"{slug}-art.png"
+        page.write_text(f"<!doctype html><style>body{{margin:0}}</style>{cover_art.car_mats(photo_finder(slug, ranges))}", encoding="utf-8")
+        run_chrome(slug, tmp, "--window-size=840,1188", "--force-device-scale-factor=2", "--hide-scrollbars",
+                   f"--screenshot={shot}", page.as_uri())
+        picture = Image.open(shot).convert("RGB")
+    picture.save(art, quality=88)
     return art
 
 
@@ -363,9 +373,8 @@ def main():
         tmp = Path(folder)
         ranges = load_ranges(tmp)
         with ThreadPoolExecutor(3) as pool:
-            web = pool.submit(website.draw, photo_finder("website", ranges), run_chrome, tmp, tmp / "web" / "art")
             manifest = list(pool.map(lambda entry: build(entry, ranges, tmp), CATALOGUES))
-            web.result()
+        website.pictures(photo_path("website", ranges), tmp / "car-matting-art.jpg", tmp / "web" / "art")
         shades = website.shades(ranges, manifest, pages_of, lambda item: url2pathname(urlparse(item["image"]).path), tmp / "web" / "shades")
         (tmp / "web" / "shades.json").write_text(json.dumps({"families": website.FAMILIES, "shades": shades}), encoding="utf-8")
         # Only replace the published files once every catalogue has built.

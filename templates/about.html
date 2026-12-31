@@ -40,9 +40,10 @@
     .button.quiet:hover { background: rgba(255, 189, 88, .12); }
     .button:disabled { opacity: .6; cursor: default; }
 
-    .hero { overflow: hidden; background: radial-gradient(ellipse 52% 70% at 74% 52%, #5b3d19, transparent 72%); }
-    .hero .wrap { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.12fr); align-items: center; gap: 32px; padding-top: 52px; padding-bottom: 60px; }
-    .hero h1 { font-size: clamp(40px, 5.7vw, 68px); }
+    .hero { background: linear-gradient(180deg, #17130f, var(--bg)); }
+    .hero img { border-radius: 18px; }
+    .hero .wrap { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.25fr); align-items: center; gap: 48px; padding-top: 52px; padding-bottom: 60px; }
+    .hero h1 { font-size: clamp(40px, 5.2vw, 62px); }
     .hero .lead { max-width: 44ch; }
     .actions { display: flex; flex-wrap: wrap; gap: 12px; margin-top: 30px; }
 
@@ -87,9 +88,10 @@
     .shades .note { margin-top: 26px; font-size: 14px; color: var(--ink-muted); }
 
     .uses { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 24px; margin-top: 40px; }
-    .use { display: block; padding: 22px 26px 26px; border-radius: 18px; background: var(--raised); text-decoration: none; transition: background .2s; }
+    .use { display: block; overflow: hidden; border-radius: 18px; background: var(--raised); text-decoration: none; transition: background .2s; }
     .use:hover { background: #212127; }
-    .use img { width: min(100%, 250px); height: auto; margin: 0 auto 12px; transition: transform .25s; }
+    .use img { width: 100%; aspect-ratio: 4 / 3; object-fit: cover; transition: transform .4s; }
+    .use div { position: relative; padding: 20px 24px 24px; background: inherit; }
     .use:hover img { transform: scale(1.04); }
     .use h3 { font-size: 21px; font-weight: 700; }
     .use p { margin-top: 4px; font-size: 15px; color: var(--muted); }
@@ -136,7 +138,6 @@
       .section { padding: 60px 0; }
       .bar .section-link { display: none; }
       .hero .wrap { grid-template-columns: minmax(0, 1fr); gap: 20px; padding-top: 36px; padding-bottom: 40px; }
-      .hero { background: radial-gradient(ellipse 90% 40% at 50% 76%, #5b3d19, transparent 72%); }
       .shelf { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 30px 16px; }
       .book .row { align-items: flex-start; margin-top: 12px; }
       .book h3 { font-size: 15px; padding-top: 4px; }
@@ -147,7 +148,8 @@
       .pick { flex: none; }
       .wall { grid-template-columns: repeat(3, minmax(0, 1fr)); }
       .uses { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px; }
-      .use { padding: 14px 16px 18px; }
+      .use div { padding: 14px 16px 18px; }
+      .use img { aspect-ratio: 1; }
       .use h3 { font-size: 17px; }
       .use p { font-size: 14px; line-height: 1.4; }
       .seat { grid-template-columns: minmax(0, 1fr); }
@@ -191,7 +193,7 @@
             <a class="button quiet" href="tel:+919899316016"><svg width="19" height="19" aria-hidden="true"><use href="#i-phone"/></svg>98993 16016</a>
           </div>
         </div>
-        <img src="{{ url_for('static', filename='catalogues/web/art/hero.webp') }}" width="1500" height="1332" alt="Sofa, chair, car seat and handbag drawn in Rohan Fabrics leatherette">
+        <img src="{{ url_for('static', filename='catalogues/web/art/hero.webp') }}" width="1800" height="1265" alt="Tan sofa, teal armchair and red handbag in leatherette">
       </div>
     </div>
 
@@ -266,9 +268,9 @@
             ('roof-lining', 'Roof lining', 'Non-woven roof fabric backed with imported foam.', 'car-furnishing-fabrics'),
             ('bus-seats', 'Bus seats', 'Woven designs, laminated or unlaminated.', 'bus-fabric')] %}
           <a class="use" href="{{ url_for('view_catalogue', slug=slug) if catalogues else '#visit' }}">
-            <img src="{{ url_for('static', filename='catalogues/web/art/' ~ picture ~ '.webp') }}" width="800" height="800" alt="" loading="lazy">
-            <h3>{{ title }}</h3>
-            <p>{{ text }}</p>
+            <img src="{{ url_for('static', filename='catalogues/web/art/' ~ picture ~ '.webp') }}" width="900" height="900" alt="" loading="lazy">
+            <div><h3>{{ title }}</h3>
+            <p>{{ text }}</p></div>
           </a>
           {% endfor %}
         </div>
@@ -338,7 +340,7 @@
   </main>
 
   <footer>
-    <div class="wrap"><span>Rohan Fabrics Pvt. Ltd., Karol Bagh, New Delhi</span></div>
+    <div class="wrap"><span>Rohan Fabrics Pvt. Ltd., Karol Bagh, New Delhi</span><span>Furniture, bag and seat pictures are illustrations. Shade photos show our real materials.</span></div>
   </footer>
 
   <script>

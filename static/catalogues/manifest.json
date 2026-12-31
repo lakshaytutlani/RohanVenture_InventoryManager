@@ -1,7 +1,7 @@
 [
   {
     "slug": "full-range",
-    "version": "e64daa5931",
+    "version": "4c04cded23",
     "sections": [
       {
         "name": "Mayur 0.8",
@@ -79,11 +79,11 @@
     "file": "rohan-fabrics-full-range.pdf",
     "cover": "full-range.jpg",
     "pages": 23,
-    "size_mb": 14.5
+    "size_mb": 14.4
   },
   {
     "slug": "mayur-08",
-    "version": "9f3d6f893f",
+    "version": "df6421e2b7",
     "sections": [
       {
         "name": "Mayur 0.8",
@@ -97,11 +97,11 @@
     "file": "rohan-fabrics-mayur-08.pdf",
     "cover": "mayur-08.jpg",
     "pages": 4,
-    "size_mb": 2.1
+    "size_mb": 2.0
   },
   {
     "slug": "mayur-nappa-2",
-    "version": "3d5b0d7331",
+    "version": "6f48815dd2",
     "sections": [
       {
         "name": "Mayur Nappa 2.0",
@@ -115,11 +115,11 @@
     "file": "rohan-fabrics-mayur-nappa-2.pdf",
     "cover": "mayur-nappa-2.jpg",
     "pages": 3,
-    "size_mb": 1.8
+    "size_mb": 1.7
   },
   {
     "slug": "mayur-sakka-08",
-    "version": "996270b1ae",
+    "version": "91847ecf70",
     "sections": [
       {
         "name": "Mayur Sakka 0.8",
@@ -133,11 +133,11 @@
     "file": "rohan-fabrics-mayur-sakka-08.pdf",
     "cover": "mayur-sakka-08.jpg",
     "pages": 3,
-    "size_mb": 2.0
+    "size_mb": 1.9
   },
   {
     "slug": "mayur-sakka-pro",
-    "version": "351f22b938",
+    "version": "0b2892c5e1",
     "sections": [
       {
         "name": "Mayur Sakka Pro 0.9",
@@ -155,7 +155,7 @@
   },
   {
     "slug": "mayur-kabbo",
-    "version": "1d5a4e1d29",
+    "version": "1d0c870fc4",
     "sections": [
       {
         "name": "Mayur Kabbo 0.95",
@@ -173,7 +173,7 @@
   },
   {
     "slug": "mayur-turkish",
-    "version": "f39f5ace88",
+    "version": "2edea806ba",
     "sections": [
       {
         "name": "Mayur Turkish Leather",
@@ -187,11 +187,11 @@
     "file": "rohan-fabrics-mayur-turkish.pdf",
     "cover": "mayur-turkish.jpg",
     "pages": 3,
-    "size_mb": 2.0
+    "size_mb": 1.8
   },
   {
     "slug": "nappa-stanley",
-    "version": "301945e5d0",
+    "version": "34d972d457",
     "sections": [
       {
         "name": "Polynova Nappa",
@@ -217,7 +217,7 @@
   },
   {
     "slug": "sherpa",
-    "version": "b74deefee8",
+    "version": "f5a2c53262",
     "sections": [
       {
         "name": "Polynova Sherpa",
@@ -231,11 +231,11 @@
     "file": "rohan-fabrics-sherpa.pdf",
     "cover": "sherpa.jpg",
     "pages": 3,
-    "size_mb": 1.4
+    "size_mb": 1.2
   },
   {
     "slug": "embroidered-leatherette",
-    "version": "9bfa1a0e92",
+    "version": "9c47a32e43",
     "sections": [
       {
         "name": "Embroidered Leatherette",
@@ -249,7 +249,7 @@
     "file": "rohan-fabrics-embroidered-leatherette.pdf",
     "cover": "embroidered-leatherette.jpg",
     "pages": 4,
-    "size_mb": 1.6
+    "size_mb": 1.4
   },
   {
     "slug": "car-matting",
@@ -271,7 +271,7 @@
   },
   {
     "slug": "car-furnishing-fabrics",
-    "version": "c05e6d6764",
+    "version": "2d36774639",
     "sections": [
       {
         "name": "Auto Roof Fabric",
@@ -301,7 +301,7 @@
   },
   {
     "slug": "bus-fabric",
-    "version": "d9e88d7f4c",
+    "version": "005680fd79",
     "sections": [
       {
         "name": "Bus Fabric",

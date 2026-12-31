@@ -20,9 +20,10 @@ colour or design. The file name controls both the order and the label:
 
 A whole new range also needs a line in `RANGES` (and in `CATALOGUES`, if it
 should appear outside the Full Range) at the top of `build.py`. A new catalogue
-also needs a cover in `cover_art.py`.
+also needs a cover in `cover_photos.py`.
 
-The covers are drawn using some of these photos. If a cover's photo is renamed
+The cover pictures are studio-style photos made with AI (in `covers/`), recoloured
+to match some of these photos. If a cover's photo is renamed
 or removed, the first colour in that range is used and a note tells you.
 
 Gaps in the numbers are fine. Use JPG or PNG photos, ideally square, taken in
