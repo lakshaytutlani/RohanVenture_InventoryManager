@@ -268,13 +268,16 @@
       transition: border-color 0.15s ease;
     }
     .catalogue:first-child { grid-column: 1 / -1; }
-    .catalogue:hover, .catalogue:focus-visible { border-color: var(--accent); }
+    .catalogue h3 a { color: inherit; text-decoration: none; }
+    .catalogue:hover, .catalogue:focus-within { border-color: var(--accent); }
     .catalogue img { flex: 0 0 auto; width: 92px; height: 130px; object-fit: cover; border-radius: 4px; }
     .catalogue .info { display: flex; flex-direction: column; min-width: 0; }
     .catalogue h3 { margin: 0 0 4px; font-size: 15px; font-weight: 700; }
     .catalogue p { margin: 0 0 8px; font-size: 13px; line-height: 1.45; color: var(--text-muted); }
-    .catalogue .get { margin-top: auto; font-size: 13px; font-weight: 700; color: var(--accent); }
-    .catalogue .get small { display: block; font-size: 12px; font-weight: 400; color: var(--text-muted); }
+    .catalogue .get { margin-top: auto; display: flex; flex-wrap: wrap; align-items: center; gap: 4px 14px; }
+    .catalogue .get a { display: inline-flex; align-items: center; min-height: 44px; font-size: 13px; font-weight: 700; color: var(--accent); }
+    .catalogue .get .open { padding: 0 22px; border-radius: 999px; background: var(--accent); color: var(--accent-text); text-decoration: none; }
+    .catalogue .get .open:hover { background: var(--accent-hover); }
     .hero-text .catalogue-link {
       display: inline-block;
       margin-top: 10px;
@@ -431,7 +434,7 @@
           sofas and furnishing, we stock the rolls workshops and retailers need, ready to cut.
         </p>
         {% if catalogues %}
-        <a class="catalogue-link" href="#catalogues">Download catalogues</a>
+        <a class="catalogue-link" href="#catalogues">See our catalogues</a>
         {% endif %}
       </div>
       <div class="hero-graphic">
@@ -464,7 +467,7 @@
           <img class="photo" src="{{ url_for('static', filename='images/category-seatcovers.png') }}" alt="Close-up of a tailored black leatherette car seat and headrest">
           <div class="body">
             <h3>Seat covers</h3>
-            <p>Tailored and universal-fit leatherette seat covers, in a full range of colours and textures for cars, taxis and commercial vehicles.</p>
+            <p>Tailored and universal-fit leatherette seat covers, in a full range of colours and textures for cars, taxis and commercial vehicles. Our leatherette is water proof and fire retardant.</p>
           </div>
         </div>
         <div class="category">
@@ -501,18 +504,23 @@
 
     {% if catalogues %}
     <section id="catalogues">
-      <h2>Download our catalogues</h2>
-      <p class="section-intro">Colours, designs and reference codes for every range, as PDFs you can save or share.</p>
+      <h2>Our catalogues</h2>
+      <p class="section-intro">Colours, designs and reference codes for every range, to view here or save as a PDF. The same materials go into seat covers, sofas, chairs and bags.</p>
       <div class="catalogues">
         {% for c in catalogues %}
-        <a class="catalogue" href="{{ url_for('static', filename='catalogues/' ~ c.file) }}" download>
-          <img src="{{ url_for('static', filename='catalogues/' ~ c.cover) }}" alt="" loading="lazy">
+        <div class="catalogue">
+          <a class="cover" href="{{ url_for('view_catalogue', slug=c.slug) }}" tabindex="-1" aria-hidden="true">
+            <img src="{{ url_for('static', filename='catalogues/' ~ c.cover, v=c.version) }}" alt="" loading="lazy">
+          </a>
           <div class="info">
-            <h3>{{ c.title }}</h3>
+            <h3><a href="{{ url_for('view_catalogue', slug=c.slug) }}">{{ c.title }}</a></h3>
             <p>{{ c.description }}</p>
-            <span class="get">Download PDF <small>{{ c.pages }} pages, {{ c.size_mb }} MB</small></span>
+            <div class="get">
+              <a class="open" href="{{ url_for('view_catalogue', slug=c.slug) }}" aria-label="View {{ c.title }}">View</a>
+              <a href="{{ url_for('static', filename='catalogues/' ~ c.file) }}" download aria-label="Download {{ c.title }} PDF, {{ c.size_mb }} MB">PDF, {{ c.size_mb }} MB</a>
+            </div>
           </div>
-        </a>
+        </div>
         {% endfor %}
       </div>
     </section>

@@ -1,58 +1,320 @@
 [
   {
+    "slug": "full-range",
+    "version": "9d61e00be0",
+    "sections": [
+      {
+        "name": "Mayur 0.8",
+        "page": 3
+      },
+      {
+        "name": "Mayur Nappa 2.0",
+        "page": 5
+      },
+      {
+        "name": "Mayur Sakka 0.8",
+        "page": 6
+      },
+      {
+        "name": "Mayur Sakka Pro 0.9",
+        "page": 7
+      },
+      {
+        "name": "Mayur Kabbo 0.95",
+        "page": 8
+      },
+      {
+        "name": "Mayur Turkish Leather",
+        "page": 9
+      },
+      {
+        "name": "Polynova Nappa",
+        "page": 10
+      },
+      {
+        "name": "Stanley",
+        "page": 11
+      },
+      {
+        "name": "Coventry",
+        "page": 12
+      },
+      {
+        "name": "Sherpa",
+        "page": 13
+      },
+      {
+        "name": "Matting",
+        "page": 14
+      },
+      {
+        "name": "Embroidered Leatherette",
+        "page": 15
+      },
+      {
+        "name": "Auto Roof Fabric",
+        "page": 17
+      },
+      {
+        "name": "BMD Car Fabric",
+        "page": 18
+      },
+      {
+        "name": "Bus Fabric",
+        "page": 19
+      },
+      {
+        "name": "Velvet",
+        "page": 21
+      },
+      {
+        "name": "Turkish Print Suede",
+        "page": 22
+      }
+    ],
+    "page_width": 1323,
+    "page_height": 1871,
     "title": "Full Range",
-    "description": "Every leatherette and fabric range in one catalogue.",
+    "description": "Materials for seat covers, sofas, chairs, bags and more.",
     "file": "rohan-fabrics-full-range.pdf",
     "cover": "full-range.jpg",
-    "pages": 21,
-    "size_mb": 11.0
+    "pages": 23,
+    "size_mb": 14.4
   },
   {
-    "title": "Mayur Leatherette",
-    "description": "Mayur 0.8, New Nappa, Sakka PU, Kabbo and Turkish.",
-    "file": "rohan-fabrics-mayur-leatherette.pdf",
-    "cover": "mayur-leatherette.jpg",
-    "pages": 9,
-    "size_mb": 3.7
+    "slug": "mayur-08",
+    "version": "dcd6d9e5c1",
+    "sections": [
+      {
+        "name": "Mayur 0.8",
+        "page": 2
+      }
+    ],
+    "page_width": 1323,
+    "page_height": 1871,
+    "title": "Mayur 0.8",
+    "description": "27 colours in a grained leather finish. For seat covers, sofas, chairs and bags.",
+    "file": "rohan-fabrics-mayur-08.pdf",
+    "cover": "mayur-08.jpg",
+    "pages": 4,
+    "size_mb": 2.0
   },
   {
+    "slug": "mayur-nappa-2",
+    "version": "dd97b77b55",
+    "sections": [
+      {
+        "name": "Mayur Nappa 2.0",
+        "page": 2
+      }
+    ],
+    "page_width": 1323,
+    "page_height": 1871,
+    "title": "Mayur Nappa 2.0",
+    "description": "Soft creased nappa in 11 colours. For seat covers, sofas, chairs and bags.",
+    "file": "rohan-fabrics-mayur-nappa-2.pdf",
+    "cover": "mayur-nappa-2.jpg",
+    "pages": 3,
+    "size_mb": 1.8
+  },
+  {
+    "slug": "mayur-sakka-08",
+    "version": "e24dde8d7a",
+    "sections": [
+      {
+        "name": "Mayur Sakka 0.8",
+        "page": 2
+      }
+    ],
+    "page_width": 1323,
+    "page_height": 1871,
+    "title": "Mayur Sakka 0.8",
+    "description": "Smooth 0.8 mm finish in 11 colours. For seat covers, sofas, chairs and bags.",
+    "file": "rohan-fabrics-mayur-sakka-08.pdf",
+    "cover": "mayur-sakka-08.jpg",
+    "pages": 3,
+    "size_mb": 1.9
+  },
+  {
+    "slug": "mayur-sakka-pro",
+    "version": "562f3669b5",
+    "sections": [
+      {
+        "name": "Mayur Sakka Pro 0.9",
+        "page": 2
+      }
+    ],
+    "page_width": 1323,
+    "page_height": 1871,
+    "title": "Mayur Sakka Pro 0.9",
+    "description": "0.9 mm+ thickness, plain and punched. Original OEM material of Maruti.",
+    "file": "rohan-fabrics-mayur-sakka-pro.pdf",
+    "cover": "mayur-sakka-pro.jpg",
+    "pages": 3,
+    "size_mb": 1.2
+  },
+  {
+    "slug": "mayur-kabbo",
+    "version": "67e0b5ad00",
+    "sections": [
+      {
+        "name": "Mayur Kabbo 0.95",
+        "page": 2
+      }
+    ],
+    "page_width": 1323,
+    "page_height": 1871,
+    "title": "Mayur Kabbo 0.95",
+    "description": "Creased leather look in 11 colours. For seat covers, sofas, chairs and bags.",
+    "file": "rohan-fabrics-mayur-kabbo.pdf",
+    "cover": "mayur-kabbo.jpg",
+    "pages": 3,
+    "size_mb": 1.3
+  },
+  {
+    "slug": "mayur-turkish",
+    "version": "7dd2490cac",
+    "sections": [
+      {
+        "name": "Mayur Turkish Leather",
+        "page": 2
+      }
+    ],
+    "page_width": 1323,
+    "page_height": 1871,
+    "title": "Mayur Turkish Leather",
+    "description": "Original material of BMW, Audi and Mercedes. 1.2 mm+ thick.",
+    "file": "rohan-fabrics-mayur-turkish.pdf",
+    "cover": "mayur-turkish.jpg",
+    "pages": 3,
+    "size_mb": 2.0
+  },
+  {
+    "slug": "nappa-stanley",
+    "version": "9d496ac266",
+    "sections": [
+      {
+        "name": "Polynova Nappa",
+        "page": 3
+      },
+      {
+        "name": "Stanley",
+        "page": 4
+      },
+      {
+        "name": "Coventry",
+        "page": 5
+      }
+    ],
+    "page_width": 1323,
+    "page_height": 1871,
     "title": "Nappa, Stanley & Coventry",
-    "description": "Polynova Nappa, Stanley and Coventry leatherette.",
+    "description": "Polynova Nappa, Stanley and Coventry. For seat covers, sofas, chairs and bags.",
     "file": "rohan-fabrics-nappa-stanley.pdf",
     "cover": "nappa-stanley.jpg",
     "pages": 6,
-    "size_mb": 2.1
+    "size_mb": 1.9
   },
   {
+    "slug": "sherpa",
+    "version": "e77813755c",
+    "sections": [
+      {
+        "name": "Sherpa",
+        "page": 2
+      }
+    ],
+    "page_width": 1323,
+    "page_height": 1871,
+    "title": "Sherpa",
+    "description": "Bajra design, 0.8 mm thickness. For seat covers, sofas, chairs and bags.",
+    "file": "rohan-fabrics-sherpa.pdf",
+    "cover": "sherpa.jpg",
+    "pages": 3,
+    "size_mb": 1.3
+  },
+  {
+    "slug": "embroidered-leatherette",
+    "version": "59055a18f2",
+    "sections": [
+      {
+        "name": "Embroidered Leatherette",
+        "page": 2
+      }
+    ],
+    "page_width": 1323,
+    "page_height": 1871,
     "title": "Embroidered Leatherette",
-    "description": "Diamond-quilted designs for seat covers.",
+    "description": "Diamond-quilted designs. For seat covers, sofas, chairs and bags.",
     "file": "rohan-fabrics-embroidered-leatherette.pdf",
     "cover": "embroidered-leatherette.jpg",
     "pages": 4,
-    "size_mb": 1.7
+    "size_mb": 1.5
   },
   {
+    "slug": "car-matting",
+    "version": "d382128ed2",
+    "sections": [
+      {
+        "name": "Matting",
+        "page": 2
+      }
+    ],
+    "page_width": 1323,
+    "page_height": 1871,
     "title": "Car Matting",
     "description": "Leaf, barfi, chain and plain designs.",
     "file": "rohan-fabrics-car-matting.pdf",
     "cover": "car-matting.jpg",
     "pages": 3,
-    "size_mb": 1.8
+    "size_mb": 1.6
   },
   {
+    "slug": "car-furnishing-fabrics",
+    "version": "6eec4cc194",
+    "sections": [
+      {
+        "name": "Auto Roof Fabric",
+        "page": 3
+      },
+      {
+        "name": "BMD Car Fabric",
+        "page": 4
+      },
+      {
+        "name": "Velvet",
+        "page": 5
+      },
+      {
+        "name": "Turkish Print Suede",
+        "page": 6
+      }
+    ],
+    "page_width": 1323,
+    "page_height": 1871,
     "title": "Car & Furnishing Fabrics",
     "description": "Auto roof, BMD, velvet and print suede.",
     "file": "rohan-fabrics-car-furnishing-fabrics.pdf",
     "cover": "car-furnishing-fabrics.jpg",
     "pages": 7,
-    "size_mb": 3.2
+    "size_mb": 3.1
   },
   {
+    "slug": "bus-fabric",
+    "version": "73b92e2e6b",
+    "sections": [
+      {
+        "name": "Bus Fabric",
+        "page": 2
+      }
+    ],
+    "page_width": 1323,
+    "page_height": 1871,
     "title": "Bus Fabric",
-    "description": "Woven seat fabric designs for buses and coaches.",
+    "description": "Original fabric of Volvo, Eicher and other bus brands.",
     "file": "rohan-fabrics-bus-fabric.pdf",
     "cover": "bus-fabric.jpg",
     "pages": 4,
-    "size_mb": 3.1
+    "size_mb": 2.8
   }
 ]

@@ -414,11 +414,30 @@ def test_about_page_catalogue_downloads_work_with_no_auth(anon_client):
         assert anon_client.get(f"/static/catalogues/{catalogue['cover']}").status_code == 200
 
 
+def test_catalogue_viewer_shows_every_page_with_no_auth(anon_client):
+    home = anon_client.get("/").get_data(as_text=True)
+    for catalogue in flask_app_module.PDF_CATALOGUES:
+        path = f"/view/{catalogue['slug']}"
+        assert f'href="{path}"' in home
+        response = anon_client.get(path)
+        assert response.status_code == 200
+        html = response.get_data(as_text=True)
+        assert f'/static/catalogues/{catalogue["file"]}" download' in html
+        for number in range(1, catalogue["pages"] + 1):
+            page = f"/static/catalogues/pages/{catalogue['slug']}/{number:02d}.webp"
+            assert page in html
+            assert anon_client.get(page).status_code == 200
+
+
+def test_catalogue_viewer_unknown_slug_is_404(anon_client):
+    assert anon_client.get("/view/no-such-catalogue").status_code == 404
+
+
 def test_about_page_renders_without_catalogues(anon_client, monkeypatch):
     monkeypatch.setattr(flask_app_module, "PDF_CATALOGUES", [])
     response = anon_client.get("/")
     assert response.status_code == 200
-    assert "Download catalogues" not in response.get_data(as_text=True)
+    assert "Our catalogues" not in response.get_data(as_text=True)
 
 
 def test_message_sell_with_sufficient_stock_returns_confirmation(client):
@@ -1125,7 +1144,7 @@ def test_public_routes_remain_reachable_with_no_session_throughout(anon_client):
 # open-redirect, already-authenticated /login redirect, HEAD handling.
 # ---------------------------------------------------------------------------
 
-KNOWN_PUBLIC_PATHS = {"/", "/contact", "/robots.txt", "/login", "/logout"}
+KNOWN_PUBLIC_PATHS = {"/", "/view/<slug>", "/contact", "/robots.txt", "/login", "/logout"}
 
 
 def test_every_route_is_login_gated_or_explicitly_public():

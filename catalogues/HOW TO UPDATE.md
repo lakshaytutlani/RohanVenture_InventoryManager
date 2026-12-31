@@ -19,12 +19,17 @@ colour or design. The file name controls both the order and the label:
 | Remove a colour | Move its photo out of the folder |
 
 A whole new range also needs a line in `RANGES` (and in `CATALOGUES`, if it
-should appear outside the Full Range) at the top of `build.py`.
+should appear outside the Full Range) at the top of `build.py`. A new catalogue
+also needs a cover in `cover_art.py`.
+
+The covers are drawn using some of these photos. If a cover's photo is renamed
+or removed, the first colour in that range is used and a note tells you.
 
 Gaps in the numbers are fine. Use JPG or PNG photos, ideally square, taken in
 even light and at least 1000 pixels wide.
 
-Then double-click **Update catalogues.command**. It rebuilds every PDF and opens
+Then double-click **Update catalogues.command**. It rebuilds every PDF, and
+the page images for the website viewer, and opens
 the folder so you can check them. If a file name has a problem, it tells you
 which one and leaves the existing PDFs alone.
 

@@ -19,6 +19,7 @@ from dotenv import load_dotenv
 from flask import (
     Flask,
     Response,
+    abort,
     jsonify,
     redirect,
     render_template,
@@ -279,6 +280,17 @@ def about():
     Per spec Boundaries: this route itself never touches the store; only the
     contact form's POST /contact does."""
     return render_template("about.html", catalogues=PDF_CATALOGUES)
+
+
+@app.route("/view/<slug>")
+def view_catalogue(slug):
+    """Public page-by-page viewer for one PDF catalogue, made for phones: the
+    pages are images that load as the visitor scrolls. Not under /catalogues,
+    because robots.txt blocks everything that starts with /catalog."""
+    catalogue = next((c for c in PDF_CATALOGUES if c["slug"] == slug), None)
+    if catalogue is None:
+        abort(404)
+    return render_template("viewer.html", c=catalogue)
 
 
 @app.route("/chat")

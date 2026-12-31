@@ -243,8 +243,9 @@ time.
 
 ## PDF catalogues
 
-The public page (`/`) offers the PDFs in `static/catalogues/` for download. They
-are built from the photos in `catalogues/photos/`, where each file name sets the
+The public page (`/`) offers the PDFs in `static/catalogues/` for download, and
+`/view/<slug>` shows the same pages as images, for reading on a phone. Both are
+built from the photos in `catalogues/photos/`, where each file name sets the
 photo's order and label. To change them, follow
 `catalogues/HOW TO UPDATE.md`: edit the photos, double-click
 `catalogues/Update catalogues.command`, check the PDFs, then push.
