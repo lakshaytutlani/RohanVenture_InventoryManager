@@ -240,3 +240,15 @@ to `app.py` - the parsing and business logic don't change. Google Sheets was
 chosen over a database because it's free, and because the shop owner wants to
 be able to open and eyeball (or manually correct) the ledger directly at any
 time.
+
+## PDF catalogues
+
+The public page (`/`) offers the PDFs in `static/catalogues/` for download. They
+are built from the photos in `catalogues/photos/`, where each file name sets the
+photo's order and label. To change them, follow
+`catalogues/HOW TO UPDATE.md`: edit the photos, double-click
+`catalogues/Update catalogues.command`, check the PDFs, then push.
+
+The build needs Google Chrome, `pymupdf` and `pillow` on your own computer; the
+server needs none of them. These files are separate from the stock catalog on
+the `/catalog` page.

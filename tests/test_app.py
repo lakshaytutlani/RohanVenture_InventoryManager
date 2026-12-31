@@ -399,6 +399,28 @@ def test_about_page_has_no_noindex_meta_tag(anon_client):
     assert "noindex" not in html
 
 
+def test_about_page_catalogue_downloads_work_with_no_auth(anon_client):
+    """Every PDF catalogue is linked from the public page and downloadable
+    without a login, and its cover image exists."""
+    html = anon_client.get("/").get_data(as_text=True)
+    assert flask_app_module.PDF_CATALOGUES
+    for catalogue in flask_app_module.PDF_CATALOGUES:
+        pdf_path = f"/static/catalogues/{catalogue['file']}"
+        assert f'href="{pdf_path}" download' in html
+        pdf = anon_client.get(pdf_path)
+        assert pdf.status_code == 200
+        assert pdf.content_type == "application/pdf"
+        assert pdf.data.startswith(b"%PDF-")
+        assert anon_client.get(f"/static/catalogues/{catalogue['cover']}").status_code == 200
+
+
+def test_about_page_renders_without_catalogues(anon_client, monkeypatch):
+    monkeypatch.setattr(flask_app_module, "PDF_CATALOGUES", [])
+    response = anon_client.get("/")
+    assert response.status_code == 200
+    assert "Download catalogues" not in response.get_data(as_text=True)
+
+
 def test_message_sell_with_sufficient_stock_returns_confirmation(client):
     flask_app_module.store.seed_item("Phoenix 0.8", "Royal Blue")
     flask_app_module.store.update_stock("Phoenix 0.8", "Royal Blue", "R1-KELTRON", 10)

@@ -10,6 +10,7 @@ without touching the logic underneath (see README.md / spec Design Notes).
 import functools
 import hashlib
 import hmac
+import json
 import os
 import secrets
 import time
@@ -25,6 +26,7 @@ from flask import (
     session,
     url_for,
 )
+from pathlib import Path
 from urllib.parse import urlparse
 from werkzeug.middleware.proxy_fix import ProxyFix
 
@@ -255,13 +257,28 @@ def _build_store():
 store = _build_store()
 
 
+def _load_catalogues():
+    """The downloadable PDF catalogues, as listed by catalogues/build.py.
+    These are marketing files, unrelated to the stock catalog in the store.
+    A missing or broken manifest just hides the section on the public page."""
+    try:
+        path = Path(app.static_folder) / "catalogues" / "manifest.json"
+        return json.loads(path.read_text(encoding="utf-8"))
+    except (OSError, ValueError):
+        app.logger.exception("Could not load the PDF catalogue manifest")
+        return []
+
+
+PDF_CATALOGUES = _load_catalogues()
+
+
 @app.route("/")
 def about():
     """Public About page - real business info, no auth required. Replaces
     the old root (the internal chat tool moved to /chat - see index() below).
     Per spec Boundaries: this route itself never touches the store; only the
     contact form's POST /contact does."""
-    return render_template("about.html")
+    return render_template("about.html", catalogues=PDF_CATALOGUES)
 
 
 @app.route("/chat")

@@ -250,6 +250,42 @@
       color: var(--text-muted);
       line-height: 1.5;
     }
+    .section-intro { margin: -10px 0 20px; color: var(--text-muted); font-size: 15px; line-height: 1.6; }
+    .catalogues {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(270px, 1fr));
+      gap: 18px;
+    }
+    .catalogue {
+      display: flex;
+      gap: 16px;
+      padding: 14px;
+      background: var(--bg-elevated-2);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      color: var(--text);
+      text-decoration: none;
+      transition: border-color 0.15s ease;
+    }
+    .catalogue:hover, .catalogue:focus-visible { border-color: var(--accent); }
+    .catalogue img { flex: 0 0 auto; width: 92px; height: 130px; object-fit: cover; border-radius: 4px; }
+    .catalogue .info { display: flex; flex-direction: column; min-width: 0; }
+    .catalogue h3 { margin: 0 0 4px; font-size: 15px; font-weight: 700; }
+    .catalogue p { margin: 0 0 8px; font-size: 13px; line-height: 1.45; color: var(--text-muted); }
+    .catalogue .get { margin-top: auto; font-size: 13px; font-weight: 700; color: var(--accent); }
+    .catalogue .get small { display: block; font-size: 12px; font-weight: 400; color: var(--text-muted); }
+    .hero-text .catalogue-link {
+      display: inline-block;
+      margin-top: 10px;
+      padding: 12px 24px;
+      border-radius: 999px;
+      background: var(--accent);
+      color: var(--accent-text);
+      font-size: 14px;
+      font-weight: 700;
+      text-decoration: none;
+    }
+    .hero-text .catalogue-link:hover { background: var(--accent-hover); }
     .details {
       display: flex;
       gap: 32px;
@@ -393,6 +429,9 @@
           covers and roof lining for every make of car, to velvet and upholstery fabric for
           sofas and furnishing, we stock the rolls workshops and retailers need, ready to cut.
         </p>
+        {% if catalogues %}
+        <a class="catalogue-link" href="#catalogues">Download catalogues</a>
+        {% endif %}
       </div>
       <div class="hero-graphic">
         <img src="{{ url_for('static', filename='images/interior-seat.png') }}"
@@ -458,6 +497,25 @@
         <span style="background:#2a2a30"></span>
       </div>
     </section>
+
+    {% if catalogues %}
+    <section id="catalogues">
+      <h2>Download our catalogues</h2>
+      <p class="section-intro">Colours, designs and reference codes for every range, as PDFs you can save or share.</p>
+      <div class="catalogues">
+        {% for c in catalogues %}
+        <a class="catalogue" href="{{ url_for('static', filename='catalogues/' ~ c.file) }}" download>
+          <img src="{{ url_for('static', filename='catalogues/' ~ c.cover) }}" alt="" loading="lazy">
+          <div class="info">
+            <h3>{{ c.title }}</h3>
+            <p>{{ c.description }}</p>
+            <span class="get">Download PDF <small>{{ c.pages }} pages, {{ c.size_mb }} MB</small></span>
+          </div>
+        </a>
+        {% endfor %}
+      </div>
+    </section>
+    {% endif %}
 
     <section class="photo-strip">
       <div class="photo-strip-media">

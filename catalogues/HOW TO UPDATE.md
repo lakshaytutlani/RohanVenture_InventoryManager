@@ -1,0 +1,28 @@
+# How to update the catalogues
+
+Everything comes from the `photos` folder: one folder per range, one photo per
+colour or design. The file name controls both the order and the label:
+
+    05 M-5 - Cream.jpg
+    |  |     |
+    |  |     colour name (optional)
+    |  code printed on the photo
+    position in the catalogue
+
+| To do this | Do this |
+|---|---|
+| Replace a photo | Save the new photo with the same file name |
+| Fix a photo with the wrong label | Rename the photo with the right code and name |
+| Fix two photos that are swapped | Swap their file names |
+| Change the order | Change the number at the start of the name |
+| Add a colour | Add a photo, such as `28 M-28 - Olive.jpg` |
+| Remove a colour | Move its photo out of the folder |
+
+Gaps in the numbers are fine. Use JPG or PNG photos, ideally square, taken in
+even light and at least 1000 pixels wide.
+
+Then double-click **Update catalogues.command**. It rebuilds every PDF and opens
+the folder so you can check them. If a file name has a problem, it tells you
+which one and leaves the existing PDFs alone.
+
+The live site changes only after the new files are pushed to GitHub.

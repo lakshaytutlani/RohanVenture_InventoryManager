@@ -1,0 +1,50 @@
+[
+  {
+    "title": "Full Range",
+    "description": "Every leatherette and fabric range in one catalogue.",
+    "file": "rohan-fabrics-full-range.pdf",
+    "cover": "full-range.jpg",
+    "pages": 19,
+    "size_mb": 8.9
+  },
+  {
+    "title": "Mayur Leatherette",
+    "description": "Mayur 0.8, New Nappa, Sakka PU, Kabbo and Turkish.",
+    "file": "rohan-fabrics-mayur-leatherette.pdf",
+    "cover": "mayur-leatherette.jpg",
+    "pages": 9,
+    "size_mb": 3.1
+  },
+  {
+    "title": "Polynova Nappa & Stanley",
+    "description": "Soft nappa and tumbled leather-look leatherette.",
+    "file": "rohan-fabrics-nappa-stanley.pdf",
+    "cover": "nappa-stanley.jpg",
+    "pages": 4,
+    "size_mb": 0.9
+  },
+  {
+    "title": "Embroidered Leatherette",
+    "description": "Diamond-quilted designs for seat covers.",
+    "file": "rohan-fabrics-embroidered-leatherette.pdf",
+    "cover": "embroidered-leatherette.jpg",
+    "pages": 4,
+    "size_mb": 1.1
+  },
+  {
+    "title": "Car & Furnishing Fabrics",
+    "description": "Auto roof, BMD, velvet and print suede.",
+    "file": "rohan-fabrics-car-furnishing-fabrics.pdf",
+    "cover": "car-furnishing-fabrics.jpg",
+    "pages": 7,
+    "size_mb": 2.8
+  },
+  {
+    "title": "Bus Fabric",
+    "description": "Woven seat fabric designs for buses and coaches.",
+    "file": "rohan-fabrics-bus-fabric.pdf",
+    "cover": "bus-fabric.jpg",
+    "pages": 4,
+    "size_mb": 2.7
+  }
+]
