@@ -43,7 +43,7 @@ SPECIAL = {
     ("Auto Roof Fabric", "Light Grey"): ((146, 148, 148), .5),
 }
 # Used exactly as photographed: whole ranges, or single shades.
-KEEP = {"Stanley", ("Mayur Nappa 2.0", "8"), ("Polynova Sakka", "N-13"), ("Polynova Sherpa", "Dark Tan")}
+KEEP = {"Stanley", ("Mayur Nappa 2.0", "8"), ("Polynova Sakka", "N-13"), ("Polynova Sherpa", "Light Coffee")}
 PATTERNED = {"Embroidered Leatherette", "BMD Car Fabric", "Bus Fabric", "Velvet", "Turkish Print Suede"}
 
 

@@ -1,7 +1,7 @@
 [
   {
     "slug": "full-range",
-    "version": "1930a85b8e",
+    "version": "9a401a49f6",
     "sections": [
       {
         "name": "Mayur 0.8",
@@ -217,7 +217,7 @@
   },
   {
     "slug": "sherpa",
-    "version": "505b411802",
+    "version": "4e0cda372d",
     "sections": [
       {
         "name": "Polynova Sherpa",
