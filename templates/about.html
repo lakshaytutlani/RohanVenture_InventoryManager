@@ -219,10 +219,10 @@
         <div class="uses">
           {% for picture, title, text, slug in [
             ('seat-covers', 'Seat covers', 'Water proof, fire retardant leatherette, plain, perforated or quilted.', 'embroidered-leatherette'),
-            ('sofas-chairs', 'Sofas and chairs', 'Velvet, print suede and soft leatherette for home and office.', 'car-furnishing-fabrics'),
+            ('sofas-chairs', 'Sofas and chairs', 'Velvet, print suede and soft leatherette for home and office.', 'velvet'),
             ('bags', 'Bags', 'Nappa and quilted leatherette in everyday and bright colours.', 'mayur-nappa-2'),
             ('car-mats', 'Car mats', 'Matting in leaf, barfi, chain and plain designs.', 'car-matting'),
-            ('roof-lining', 'Roof lining', 'Non-woven roof fabric backed with imported foam.', 'car-furnishing-fabrics'),
+            ('roof-lining', 'Roof lining', 'Non-woven roof fabric backed with imported foam.', 'auto-roof-fabric'),
             ('bus-seats', 'Bus seats', 'Woven designs, laminated or unlaminated.', 'bus-fabric')] %}
           <a class="use" href="{{ url_for('view_catalogue', slug=slug) if catalogues else '#visit' }}">
             <img src="{{ url_for('static', filename='catalogues/web/art/' ~ picture ~ '.webp') }}" width="900" height="900" alt="" loading="lazy">

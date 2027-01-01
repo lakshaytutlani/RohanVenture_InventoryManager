@@ -309,6 +309,15 @@ def car_studio():
     return render_template("studio.html", catalogues=PDF_CATALOGUES, shades=SHADES["shades"], version=STUDIO_VERSION)
 
 
+@app.route("/view/nappa-stanley")
+@app.route("/view/car-furnishing-fabrics")
+@app.route("/static/catalogues/rohan-fabrics-nappa-stanley.pdf")
+@app.route("/static/catalogues/rohan-fabrics-car-furnishing-fabrics.pdf")
+def split_catalogue():
+    """Links to the two combined catalogues, shared before each range got its own."""
+    return redirect(url_for("about", _anchor="catalogues"))
+
+
 @app.route("/view/<slug>")
 def view_catalogue(slug):
     """Public page-by-page viewer for one PDF catalogue, made for phones: the

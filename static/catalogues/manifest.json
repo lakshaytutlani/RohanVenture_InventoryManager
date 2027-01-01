@@ -1,7 +1,7 @@
 [
   {
     "slug": "full-range",
-    "version": "4ebdceb9f9",
+    "version": "64bb57078f",
     "sections": [
       {
         "name": "Phoenix",
@@ -87,7 +87,7 @@
     "file": "rohan-fabrics-full-range.pdf",
     "cover": "full-range.jpg",
     "pages": 27,
-    "size_mb": 20.6
+    "size_mb": 20.0
   },
   {
     "slug": "phoenix",
@@ -234,30 +234,58 @@
     "size_mb": 1.9
   },
   {
-    "slug": "nappa-stanley",
-    "version": "59e6c7a6c8",
+    "slug": "polynova-sakka",
+    "version": "4c1bb6f3b3",
     "sections": [
       {
         "name": "Polynova Sakka",
-        "page": 3
-      },
-      {
-        "name": "Stanley",
-        "page": 4
-      },
-      {
-        "name": "Coventry",
-        "page": 5
+        "page": 2
       }
     ],
     "page_width": 1323,
     "page_height": 1871,
-    "title": "Sakka, Stanley & Coventry",
-    "description": "Polynova Sakka, Stanley and Coventry. For seat covers, sofas, chairs and bags.",
-    "file": "rohan-fabrics-nappa-stanley.pdf",
-    "cover": "nappa-stanley.jpg",
-    "pages": 6,
-    "size_mb": 2.2
+    "title": "Polynova Sakka",
+    "description": "Ultra soft, 1 mm+ thick, in 14 colours. For seat covers, sofas, chairs and bags.",
+    "file": "rohan-fabrics-polynova-sakka.pdf",
+    "cover": "polynova-sakka.jpg",
+    "pages": 3,
+    "size_mb": 1.1
+  },
+  {
+    "slug": "stanley",
+    "version": "9beabc378f",
+    "sections": [
+      {
+        "name": "Stanley",
+        "page": 2
+      }
+    ],
+    "page_width": 1323,
+    "page_height": 1871,
+    "title": "Stanley",
+    "description": "Tumbled leather look, 1 mm thick, in 14 colours. For seat covers, sofas, chairs and bags.",
+    "file": "rohan-fabrics-stanley.pdf",
+    "cover": "stanley.jpg",
+    "pages": 3,
+    "size_mb": 1.0
+  },
+  {
+    "slug": "coventry",
+    "version": "54a90f95ad",
+    "sections": [
+      {
+        "name": "Coventry",
+        "page": 2
+      }
+    ],
+    "page_width": 1323,
+    "page_height": 1871,
+    "title": "Coventry",
+    "description": "Leatherette in 7 colours. For seat covers, sofas, chairs and bags.",
+    "file": "rohan-fabrics-coventry.pdf",
+    "cover": "coventry.jpg",
+    "pages": 3,
+    "size_mb": 1.3
   },
   {
     "slug": "sherpa",
@@ -314,34 +342,76 @@
     "size_mb": 1.5
   },
   {
-    "slug": "car-furnishing-fabrics",
-    "version": "a54aad20fc",
+    "slug": "auto-roof-fabric",
+    "version": "4a8a0b6c66",
     "sections": [
       {
         "name": "Auto Roof Fabric",
-        "page": 3
-      },
-      {
-        "name": "BMD Car Fabric",
-        "page": 4
-      },
-      {
-        "name": "Velvet",
-        "page": 5
-      },
-      {
-        "name": "Turkish Print Suede",
-        "page": 6
+        "page": 2
       }
     ],
     "page_width": 1323,
     "page_height": 1871,
-    "title": "Car & Furnishing Fabrics",
-    "description": "Auto roof, BMD, velvet and print suede.",
-    "file": "rohan-fabrics-car-furnishing-fabrics.pdf",
-    "cover": "car-furnishing-fabrics.jpg",
-    "pages": 7,
-    "size_mb": 4.7
+    "title": "Auto Roof Fabric",
+    "description": "Roof lining backed with imported foam.",
+    "file": "rohan-fabrics-auto-roof-fabric.pdf",
+    "cover": "auto-roof-fabric.jpg",
+    "pages": 3,
+    "size_mb": 1.6
+  },
+  {
+    "slug": "bmd-car-fabric",
+    "version": "41e251b01a",
+    "sections": [
+      {
+        "name": "BMD Car Fabric",
+        "page": 2
+      }
+    ],
+    "page_width": 1323,
+    "page_height": 1871,
+    "title": "BMD Car Fabric",
+    "description": "Prints and plains backed with imported foam.",
+    "file": "rohan-fabrics-bmd-car-fabric.pdf",
+    "cover": "bmd-car-fabric.jpg",
+    "pages": 3,
+    "size_mb": 2.1
+  },
+  {
+    "slug": "velvet",
+    "version": "ffb9644f50",
+    "sections": [
+      {
+        "name": "Velvet",
+        "page": 2
+      }
+    ],
+    "page_width": 1323,
+    "page_height": 1871,
+    "title": "Velvet",
+    "description": "Plain and quilted velvet for seats, sofas and furnishing.",
+    "file": "rohan-fabrics-velvet.pdf",
+    "cover": "velvet.jpg",
+    "pages": 3,
+    "size_mb": 1.2
+  },
+  {
+    "slug": "turkish-print-suede",
+    "version": "856fe38d27",
+    "sections": [
+      {
+        "name": "Turkish Print Suede",
+        "page": 2
+      }
+    ],
+    "page_width": 1323,
+    "page_height": 1871,
+    "title": "Turkish Print Suede",
+    "description": "Imported heavy GSM suede for sofas and furnishing.",
+    "file": "rohan-fabrics-turkish-print-suede.pdf",
+    "cover": "turkish-print-suede.jpg",
+    "pages": 3,
+    "size_mb": 1.6
   },
   {
     "slug": "bus-fabric",

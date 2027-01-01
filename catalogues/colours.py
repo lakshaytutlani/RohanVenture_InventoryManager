@@ -60,7 +60,10 @@ CROP.update({("Phoenix", code): box for code, box in {
 CROP.update({("Auto Roof Fabric", code): box for code, box in {
     "1": (.02, .12, .96, .95), "2": (.03, .2, .97, .9), "3": (.03, .2, .97, .9), "4": (.03, .1, .97, .86),
     "5": (.12, .12, .97, .78), "6": (.03, .14, .97, .86), "7": (.03, .05, .97, .84), "8": (.02, .03, .97, .76),
-    "9": (.03, .06, .97, .7), "10": (.03, .2, .45, .44)}.items()})
+    "9": (.03, .06, .97, .7), "10": (.03, .04, .97, .7)}.items()})
+# Roof fabric: photos without a sharp knit, the photo to take it from, and how
+# much more of a photo to show when it was taken from closer.
+BLURRED, SHARP, KNIT = {"5", "6", "8", "9", "10"}, "3", {"7": 1.45}
 # Where a shiny material shows its real colour: the part of the photo with the
 # least shop light on it. Shades not listed use the middle of the photo.
 SHADE = {("Phoenix", code): box for code, box in {
@@ -85,17 +88,27 @@ def neutral(rgb):
     return tuple(max(0, min(255, grey + (v - grey) * 1.18)) for v in (r, g, b))
 
 
-def woven(photo, cap):
-    """Woven lining: even out the light, keep the weave and colour as they are.
-    cap limits how far a spot may stand out, which hides dust and lint."""
-    light = photo.convert("L")
-    base = flat_factor(light, min(photo.size) * .09, 1).convert("F")
+def woven(photo, code):
+    """Roof lining: a clean piece of the knit in the shade of this photo. Photos
+    in BLURRED are out of focus or full of lint, so they borrow the knit of a
+    sharp one: it is the same material in another colour."""
+    rgb = ImageStat.Stat(photo).median
+    if max(rgb) < 70 and max(rgb) - min(rgb) < 10:
+        rgb = [sum(rgb) / 3 * .72] * 3  # a black, lightened by the shop light
+    if code in BLURRED:
+        source = next((SOURCE / "13 Auto Roof Fabric").glob(f"* {SHARP} - *"))
+        with Image.open(source) as image:
+            photo = ImageOps.exif_transpose(image).convert("RGB")
+        code = SHARP
     w, h = photo.size
-    middle = average(light.crop((w // 5, h // 5, w * 4 // 5, h * 4 // 5)))[0]
-    even = Image.merge("RGB", [ImageMath.eval("convert(min(c * m / (b + 1.0), 255), 'L')", c=c.convert("F"), b=base, m=float(middle))
-                               for c in photo.split()])
-    limits = [round(v * cap) for v in average(even)]
-    return Image.merge("RGB", [c.point([min(v, limit) for v in range(256)]) for c, limit in zip(even.split(), limits)])
+    zoom = KNIT.get(code, 1)
+    cut = (round(520 * zoom), round(640 * zoom))
+    photo = photo.crop(((w - cut[0]) // 2, (h - cut[1]) // 2, (w + cut[0]) // 2, (h + cut[1]) // 2)).resize((1040, 1280), Image.LANCZOS)
+    light = photo.convert("L")
+    base = flat_factor(light, 60, 1).convert("F")
+    return Image.merge("RGB", [ImageMath.eval(
+        "convert(min(max(v + (d / (b + 1.0) - 1) * g, 0), 255), 'L')", d=light.convert("F"), b=base, v=float(v), g=float(14 + v * .5))
+        for v in rgb])
 
 
 def target(title, code, name, now):
@@ -185,10 +198,7 @@ def correct(path):
     if title in PATTERNED and not (title == "Velvet" and name.endswith("Plain")) and not (title == "BMD Car Fabric" and name in ("Khaki Plain", "Charcoal Plain")):
         result = patterned(photo, title, code, name)
     elif title == "Auto Roof Fabric":
-        result = woven(photo, {"5": 2.2, "10": 1.45}.get(code, 9))
-        if code == "10":  # black: no colour tint, and a calmer weave
-            result = result.convert("L").convert("RGB")
-            result = Image.blend(Image.new("RGB", result.size, tuple(round(v) for v in average(result))), result, .6)
+        return woven(photo, code).save(out, quality=92)
     elif title in AS_SHOT:
         if (title, code) not in SHADE:
             w, h = photo.size

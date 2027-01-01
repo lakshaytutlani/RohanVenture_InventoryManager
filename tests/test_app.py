@@ -501,6 +501,17 @@ def test_car_studio_3d_files_are_there_and_versioned(anon_client):
         assert anon_client.get(f"/static/studio/{name}").status_code == 200
 
 
+@pytest.mark.parametrize("path", ["/view/nappa-stanley", "/static/catalogues/rohan-fabrics-car-furnishing-fabrics.pdf"])
+def test_links_to_the_old_combined_catalogues_still_lead_somewhere(anon_client, path):
+    response = anon_client.get(path)
+    assert response.status_code == 302 and response.headers["Location"].endswith("/#catalogues")
+
+
+def test_every_catalogue_except_the_full_range_has_one_range(anon_client):
+    for c in flask_app_module.PDF_CATALOGUES:
+        assert c["slug"] == "full-range" or len(c["sections"]) == 1
+
+
 def test_catalogue_viewer_unknown_slug_is_404(anon_client):
     assert anon_client.get("/view/no-such-catalogue").status_code == 404
 
@@ -1216,7 +1227,12 @@ def test_public_routes_remain_reachable_with_no_session_throughout(anon_client):
 # open-redirect, already-authenticated /login redirect, HEAD handling.
 # ---------------------------------------------------------------------------
 
-KNOWN_PUBLIC_PATHS = {"/", "/studio", "/view/<slug>", "/contact", "/robots.txt", "/login", "/logout"}
+KNOWN_PUBLIC_PATHS = {
+    "/", "/studio", "/view/<slug>", "/contact", "/robots.txt", "/login", "/logout",
+    # Old links to the two combined catalogues; they only redirect to "/".
+    "/view/nappa-stanley", "/view/car-furnishing-fabrics",
+    "/static/catalogues/rohan-fabrics-nappa-stanley.pdf", "/static/catalogues/rohan-fabrics-car-furnishing-fabrics.pdf",
+}
 
 
 def test_every_route_is_login_gated_or_explicitly_public():

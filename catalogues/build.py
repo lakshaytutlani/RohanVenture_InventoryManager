@@ -78,7 +78,8 @@ ORIGINAL = {
     "Bus Fabric": "Original fabric of Volvo, Eicher and other bus brands",
 }
 
-# slug, title, description, ranges (None = all). Covers: cover_photos.py
+# slug, title, description, ranges (None = all). One range to a catalogue,
+# apart from the Full Range. Covers: cover_photos.py
 CATALOGUES = [
     ("full-range", "Full Range", "Materials for seat covers, sofas, chairs, bags and more.", None),
     ("phoenix", "Phoenix", "Our best seller. Top Sakka quality, 0.8 mm thick, in 20 colours.", ["Phoenix"]),
@@ -89,14 +90,17 @@ CATALOGUES = [
     ("mayur-sakka-pro", "Mayur Sakka Pro 0.9", "0.9 mm+ thickness, plain and punched. Original OEM material of Maruti.", ["Mayur Sakka Pro 0.9"]),
     ("mayur-kabbo", "Mayur Kabbo 0.95", f"Creased leather look in 11 colours. {USES}", ["Mayur Kabbo 0.95"]),
     ("mayur-turkish", "Mayur Turkish Leather", "Original material of BMW, Audi and Mercedes. 1.2 mm+ thick.", ["Mayur Turkish Leather"]),
-    ("nappa-stanley", "Sakka, Stanley & Coventry", f"Polynova Sakka, Stanley and Coventry. {USES}",
-     ["Polynova Sakka", "Stanley", "Coventry"]),
+    ("polynova-sakka", "Polynova Sakka", f"Ultra soft, 1 mm+ thick, in 14 colours. {USES}", ["Polynova Sakka"]),
+    ("stanley", "Stanley", f"Tumbled leather look, 1 mm thick, in 14 colours. {USES}", ["Stanley"]),
+    ("coventry", "Coventry", f"Leatherette in 7 colours. {USES}", ["Coventry"]),
     ("sherpa", "Polynova Sherpa", f"Bajra design, 0.8 mm thickness. {USES}", ["Polynova Sherpa"]),
     ("embroidered-leatherette", "Embroidered Leatherette", f"Diamond-quilted designs. {USES}",
      ["Embroidered Leatherette"]),
     ("car-matting", "Car Matting", "Leaf, barfi, chain and plain designs.", ["Matting"]),
-    ("car-furnishing-fabrics", "Car & Furnishing Fabrics", "Auto roof, BMD, velvet and print suede.",
-     ["Auto Roof Fabric", "BMD Car Fabric", "Velvet", "Turkish Print Suede"]),
+    ("auto-roof-fabric", "Auto Roof Fabric", "Roof lining backed with imported foam.", ["Auto Roof Fabric"]),
+    ("bmd-car-fabric", "BMD Car Fabric", "Prints and plains backed with imported foam.", ["BMD Car Fabric"]),
+    ("velvet", "Velvet", "Plain and quilted velvet for seats, sofas and furnishing.", ["Velvet"]),
+    ("turkish-print-suede", "Turkish Print Suede", "Imported heavy GSM suede for sofas and furnishing.", ["Turkish Print Suede"]),
     ("bus-fabric", "Bus Fabric", "Original fabric of Volvo, Eicher and other bus brands.", ["Bus Fabric"]),
 ]
 

@@ -191,6 +191,38 @@ def _tall(photo):
     return page
 
 
+def swatches(paths, printed=False):
+    """Layers of the real fabric, one over the other, for materials that are
+    better shown as cloth than as furniture. A print is not repeated."""
+    w, h = A4
+    page = Image.new("RGB", A4, (12, 12, 14))
+    top, step, drop = round(h * .17), round(h * .6 / len(paths)), round(w * .2)
+    for n, path in enumerate(paths):
+        y = top + n * step
+        with Image.open(path) as photo:
+            size = (w, step + drop + 40) if printed else (w // 2, w // 2)
+            cloth = ImageOps.fit(photo.convert("RGB"), size, Image.LANCZOS)
+        sheet = Image.new("RGB", A4)
+        flipped = ImageOps.mirror(cloth)
+        if printed:
+            sheet.paste(cloth, (0, y))
+            sheet.paste(ImageOps.flip(cloth), (0, y + cloth.height))
+        for row in range(0 if printed else -(-h // cloth.height)):
+            for x, piece in ((0, cloth), (w // 2, flipped)):
+                sheet.paste(piece if row % 2 == 0 else ImageOps.flip(piece), (x, row * cloth.height))
+        edge = Image.new("L", A4, 0)
+        ImageDraw.Draw(edge).polygon([(0, y + drop), (w, y), (w, h), (0, h)], fill=255)
+        shadow = ImageChops.offset(edge, 0, -26).filter(ImageFilter.GaussianBlur(30)).point(lambda v: round(v * .75))
+        ImageDraw.Draw(shadow).rectangle((0, 0, w, max(0, y - 120)), fill=0)
+        page = Image.composite(Image.new("RGB", A4), page, shadow)
+        # Light falls on the edge and fades further down the fold.
+        fall = Image.linear_gradient("L").resize((w, step + drop)).point(lambda v: 255 - round(v * .42))
+        light = Image.new("L", A4, 148)
+        light.paste(fall, (0, y))
+        page = Image.composite(ImageChops.multiply(sheet, Image.merge("RGB", [light] * 3)), page, edge)
+    return page
+
+
 def website(name, photo_of):
     """The photos on the public page: the wide one and a square for each use."""
     c = lambda name, code: colour_of(photo_of(name, code))
@@ -239,13 +271,24 @@ def cover(slug, photo_of):
         photo = ImageOps.mirror(office((30, 58, 38), c(k, "K-10"), c(k, "K-9"), c(k, "K-5"), c(k, "K-3"), c(k, "K-1")))
     elif slug == "mayur-turkish":
         photo = lounge((26, 46, 78), c(tl, "Creta Ivory"), c(tl, "XUV Cherry"), c(tl, "Tan"), c(tl, "XUV Cherry Perforated"))
-    elif slug == "nappa-stanley":
-        photo = office((104, 50, 16), c(s, "ST-2"), c("Coventry", "Red"), c("Coventry", "Blue"), c(pn, "N-2"), c("Coventry", "Blue"))
+    elif slug == "polynova-sakka":
+        photo = lounge((62, 26, 34), c(pn, "N-2"), c(pn, "N-9"), c(pn, "N-7"), c(pn, "N-7"))
+    elif slug == "stanley":
+        photo = office((104, 50, 16), c(s, "ST-2"), c(s, "ST-11"), c(s, "ST-3"), c(s, "ST-12"), c(s, "ST-11"))
+    elif slug == "coventry":
+        cv = "Coventry"
+        photo = ImageOps.mirror(office((26, 38, 66), c(cv, "Dark Grey"), c(cv, "Red"), c(cv, "Blue"), c(cv, "Beige"), c(cv, "Red")))
     elif slug == "sherpa":
         photo = ImageOps.mirror(lounge((70, 54, 38), c(h, "Coffee"), c(h, "Beige"), c(h, "Tan"), c(h, "Tan")))
     elif slug == "embroidered-leatherette":
         photo = lounge((52, 54, 60), c(e, "Design 1"), c(e, "Design 3"), c(e, "Design 1"))
-    elif slug == "car-furnishing-fabrics":
+    elif slug == "auto-roof-fabric":
+        photo = swatches([photo_of("Auto Roof Fabric", code) for code in ("10", "5", "8", "1", "9")])
+    elif slug == "turkish-print-suede":
+        photo = swatches([photo_of("Turkish Print Suede", code) for code in ("Blue Golden", "Golden", "Red Golden", "Golden Grey")], printed=True)
+    elif slug == "bmd-car-fabric":
+        photo = coach((46, 48, 52), (38, 38, 42), photo_of("BMD Car Fabric", "Design 3"))
+    elif slug == "velvet":
         photo = _tall(parlour((56, 34, 66), c(v, "V-6"), c(v, "V-5"), c(v, "V-4")))
     elif slug == "bus-fabric":
         photo = coach((24, 40, 84), (44, 52, 74), photo_of("Bus Fabric", "Design 2"))
