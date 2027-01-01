@@ -207,7 +207,7 @@ def website(name, photo_of):
         photo, box = coach((24, 40, 84), (44, 52, 74), photo_of("Bus Fabric", "Design 2")), (.0, .27, .5, .6237)
     elif name == "roof-lining":
         photo, box = Image.new("RGB", (900, 900), (12, 12, 14)), (0, 0, 1, 1)
-        for n, code in enumerate(("Light Beige", "Grey", "Velvet Black", "Beige")):
+        for n, code in enumerate(("1", "9", "10", "8")):
             with Image.open(photo_of("Auto Roof Fabric", code)) as swatch:
                 photo.paste(ImageOps.fit(swatch.convert("RGB"), (447, 447), Image.LANCZOS), (n % 2 * 453, n // 2 * 453))
     w, h = photo.size

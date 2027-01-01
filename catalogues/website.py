@@ -17,7 +17,7 @@ WORDS = [
     (r"charcoal|gr[ea]y|slaty|silver|mouse", "Grey"),
     (r"^red|coral|wine|cherry|ruby|maroon|pink|bright red|\bred$", "Red and pink"),
     (r"^(royal |dark |aqua )?blue|teal|turquoise", "Blue"),
-    (r"yellow|orange|mustard|^(sage |olive )?green", "Yellow, orange and green"),
+    (r"yellow|orange|mustard|^(sage |olive |dark )?green", "Yellow, orange and green"),
     (r"tan|taupe|coffee|brown|camel|khaki|rust|golden", "Tan and brown"),
 ]
 

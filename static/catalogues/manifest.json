@@ -1,7 +1,7 @@
 [
   {
     "slug": "full-range",
-    "version": "2b5de15b82",
+    "version": "4ebdceb9f9",
     "sections": [
       {
         "name": "Phoenix",
@@ -87,7 +87,7 @@
     "file": "rohan-fabrics-full-range.pdf",
     "cover": "full-range.jpg",
     "pages": 27,
-    "size_mb": 19.8
+    "size_mb": 20.6
   },
   {
     "slug": "phoenix",
@@ -109,7 +109,7 @@
   },
   {
     "slug": "smooth-leather",
-    "version": "be09af1732",
+    "version": "662834e7f6",
     "sections": [
       {
         "name": "Smooth Leather",
@@ -315,7 +315,7 @@
   },
   {
     "slug": "car-furnishing-fabrics",
-    "version": "b2448a612a",
+    "version": "a54aad20fc",
     "sections": [
       {
         "name": "Auto Roof Fabric",
@@ -341,7 +341,7 @@
     "file": "rohan-fabrics-car-furnishing-fabrics.pdf",
     "cover": "car-furnishing-fabrics.jpg",
     "pages": 7,
-    "size_mb": 3.8
+    "size_mb": 4.7
   },
   {
     "slug": "bus-fabric",

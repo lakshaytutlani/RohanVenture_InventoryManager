@@ -40,7 +40,6 @@ SPECIAL = {
     ("Mayur 0.8", "M-8"): ((128, 131, 133), .6),
     ("Mayur 0.8", "M-9"): ((72, 76, 82), .4),
     ("Embroidered Leatherette", "Design 10"): ((214, 209, 200), .5),
-    ("Auto Roof Fabric", "Light Grey"): ((146, 148, 148), .5),
 }
 # Used exactly as photographed: whole ranges, or single shades.
 KEEP = {"Stanley", ("Mayur Nappa 2.0", "8"), ("Polynova Sakka", "N-13"), ("Polynova Sherpa", "Light Coffee")}
@@ -58,12 +57,18 @@ CROP.update({("Phoenix", code): box for code, box in {
     "1": (.02, .1, .53, .95), "2": (.02, .03, .9, .95), "6": (.02, .28, .98, .98), "9": (.2, .08, .95, .76),
     "10": (.02, .18, .98, .98), "11": (.02, .15, .98, .94), "13": (.05, .05, .9, .95), "15": (.38, .1, .98, .95),
     "16": (.02, .03, .95, .96), "17": (.02, .05, .7, .98), "20": (.03, .2, .95, .95)}.items()})
+CROP.update({("Auto Roof Fabric", code): box for code, box in {
+    "1": (.02, .12, .96, .95), "2": (.03, .2, .97, .9), "3": (.03, .2, .97, .9), "4": (.03, .1, .97, .86),
+    "5": (.12, .12, .97, .78), "6": (.03, .14, .97, .86), "7": (.03, .05, .97, .84), "8": (.02, .03, .97, .76),
+    "9": (.03, .06, .97, .7), "10": (.03, .2, .45, .44)}.items()})
 # Where a shiny material shows its real colour: the part of the photo with the
 # least shop light on it. Shades not listed use the middle of the photo.
 SHADE = {("Phoenix", code): box for code, box in {
     "1": (.05, .75, .5, .92), "2": (.05, .55, .8, .85), "3": (.1, .6, .9, .92), "5": (.1, .78, .9, .93), "8": (.3, .6, .9, .9),
     "9": (.25, .68, .8, .84), "10": (.1, .5, .9, .9), "12": (.1, .55, .9, .85), "13": (.2, .8, .8, .93),
     "15": (.05, .78, .3, .93), "17": (.1, .5, .65, .85), "18": (.1, .4, .9, .9), "19": (.1, .7, .6, .93), "20": (.15, .74, .8, .9)}.items()}
+# Blacks that the shop light turned grey all over, so no part shows the real colour.
+BLACK = {("Smooth Leather", "19")}
 PATTERNED = {"Embroidered Leatherette", "BMD Car Fabric", "Bus Fabric", "Velvet", "Turkish Print Suede"}
 
 
@@ -78,6 +83,19 @@ def neutral(rgb):
         g = (r + b) / 2
     grey = (r + g + b) / 3
     return tuple(max(0, min(255, grey + (v - grey) * 1.18)) for v in (r, g, b))
+
+
+def woven(photo, cap):
+    """Woven lining: even out the light, keep the weave and colour as they are.
+    cap limits how far a spot may stand out, which hides dust and lint."""
+    light = photo.convert("L")
+    base = flat_factor(light, min(photo.size) * .09, 1).convert("F")
+    w, h = photo.size
+    middle = average(light.crop((w // 5, h // 5, w * 4 // 5, h * 4 // 5)))[0]
+    even = Image.merge("RGB", [ImageMath.eval("convert(min(c * m / (b + 1.0), 255), 'L')", c=c.convert("F"), b=base, m=float(middle))
+                               for c in photo.split()])
+    limits = [round(v * cap) for v in average(even)]
+    return Image.merge("RGB", [c.point([min(v, limit) for v in range(256)]) for c, limit in zip(even.split(), limits)])
 
 
 def target(title, code, name, now):
@@ -166,10 +184,17 @@ def correct(path):
         photo = photo.resize((round(photo.width * k), round(photo.height * k)), Image.LANCZOS)
     if title in PATTERNED and not (title == "Velvet" and name.endswith("Plain")) and not (title == "BMD Car Fabric" and name in ("Khaki Plain", "Charcoal Plain")):
         result = patterned(photo, title, code, name)
+    elif title == "Auto Roof Fabric":
+        result = woven(photo, {"5": 2.2, "10": 1.45}.get(code, 9))
+        if code == "10":  # black: no colour tint, and a calmer weave
+            result = result.convert("L").convert("RGB")
+            result = Image.blend(Image.new("RGB", result.size, tuple(round(v) for v in average(result))), result, .6)
     elif title in AS_SHOT:
         if (title, code) not in SHADE:
             w, h = photo.size
             shade = average(photo.crop((w // 5, h // 5, w * 4 // 5, h * 4 // 5)))
+        if (title, code) in BLACK:
+            shade = (33, 33, 35)
         if max(shade) < 70 and max(shade) - min(shade) < 10:  # a black with the camera's tint
             shade = [sum(shade) / 3] * 3
         result = plain(photo, shade)

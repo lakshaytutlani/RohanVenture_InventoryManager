@@ -36,10 +36,10 @@ const patterned = (f) => ["Bus Fabric", "BMD Car Fabric", "Embroidered Leatheret
 const DESIGNS = { solid: "Solid Classic", diamond: "Diamond Quilted", dual: "Dual-Tone Sport", perforated: "Perforated Leather", ribbed: "Horizontal Ribbed" };
 const TEXTURES = { plain: "Plain", barfi: "Barfi", leaf: "Leaf", chain: "Chain" };
 const PRESETS = {
-  "All-Black Stealth": { design: "ribbed", seat: "Mayur Turkish Leather/Black", side: "Mayur Turkish Leather/Black Perforated", accent: "#6c737a", roof: "Auto Roof Fabric/Black", floor: "Matting/Black Barfi" },
-  "Executive Tan": { design: "diamond", seat: "Mayur Nappa 2.0/3", side: "Mayur Nappa 2.0/4", accent: "#ebe4d5", roof: "Auto Roof Fabric/Light Beige", floor: "Matting/Coffee Barfi" },
-  "Cream & Coffee": { design: "dual", seat: "Mayur Nappa 2.0/4", side: "Mayur Nappa 2.0/11", accent: "#3e2c24", roof: "Auto Roof Fabric/Beige", floor: "Matting/Coffee Leaf" },
-  "Ruby Sport": { design: "dual", seat: "Mayur Sakka Pro 0.9/M-2", side: "Mayur Sakka Pro 0.9/M-3", accent: "#cdb898", roof: "Auto Roof Fabric/Black", floor: "Matting/Black Leaf" },
+  "All-Black Stealth": { design: "ribbed", seat: "Mayur Turkish Leather/Black", side: "Mayur Turkish Leather/Black Perforated", accent: "#6c737a", roof: "Auto Roof Fabric/10", floor: "Matting/Black Barfi" },
+  "Executive Tan": { design: "diamond", seat: "Mayur Nappa 2.0/3", side: "Mayur Nappa 2.0/4", accent: "#ebe4d5", roof: "Auto Roof Fabric/1", floor: "Matting/Coffee Barfi" },
+  "Cream & Coffee": { design: "dual", seat: "Mayur Nappa 2.0/4", side: "Mayur Nappa 2.0/11", accent: "#3e2c24", roof: "Auto Roof Fabric/8", floor: "Matting/Coffee Leaf" },
+  "Ruby Sport": { design: "dual", seat: "Mayur Sakka Pro 0.9/M-2", side: "Mayur Sakka Pro 0.9/M-3", accent: "#cdb898", roof: "Auto Roof Fabric/10", floor: "Matting/Black Leaf" },
 };
 const DEFAULT = { car: "Hyundai Creta", texture: "barfi", ...PRESETS["Executive Tan"] };
 const STORE = "rohan-car-studio";
