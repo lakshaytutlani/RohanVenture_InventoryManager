@@ -26,6 +26,13 @@ The cover pictures are studio-style photos made with AI (in `covers/`), recolour
 to match some of these photos. If a cover's photo is renamed
 or removed, the first colour in that range is used and a note tells you.
 
+The sample photos were corrected on a computer so the shade matches its name:
+even light, no green tint. The untouched photos are in `photos-original/`, and
+the colours used are at the top of `colours.py`. A new photo you put in `photos`
+is used exactly as it is, so a good daylight photo always beats a corrected one.
+Shades listed under `KEEP` in `colours.py` stay exactly as photographed. Running
+`colours.py` again replaces any photo that has the same name in `photos-original/`.
+
 Gaps in the numbers are fine. Use JPG or PNG photos, ideally square, taken in
 even light and at least 1000 pixels wide.
 

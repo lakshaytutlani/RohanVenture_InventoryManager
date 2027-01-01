@@ -54,7 +54,7 @@ RANGES = {
     "Mayur Sakka Pro 0.9": ("RF-11", ["0.9 mm+ thickness"] + STRETCH),
     "Mayur Kabbo 0.95": ("RF-12", STRETCH),
     "Mayur Turkish Leather": ("RF-20", ["1.2 mm+ thickness", "Tear proof", "Zero peel off"] + STRETCH),
-    "Polynova Nappa": ("RF-15", STRETCH),
+    "Polynova Sakka": ("RF-15", ["1 mm+ thickness", "Ultra soft"] + STRETCH),
     "Stanley": ("RF-18", ["Tumbled", "1 mm thickness", "Leather look"] + SAFE),
     "Coventry": ("", SAFE),
     "Polynova Sherpa": ("", ["0.8 mm thickness", "Bajra design"] + SAFE),
@@ -83,8 +83,8 @@ CATALOGUES = [
     ("mayur-sakka-pro", "Mayur Sakka Pro 0.9", "0.9 mm+ thickness, plain and punched. Original OEM material of Maruti.", ["Mayur Sakka Pro 0.9"]),
     ("mayur-kabbo", "Mayur Kabbo 0.95", f"Creased leather look in 11 colours. {USES}", ["Mayur Kabbo 0.95"]),
     ("mayur-turkish", "Mayur Turkish Leather", "Original material of BMW, Audi and Mercedes. 1.2 mm+ thick.", ["Mayur Turkish Leather"]),
-    ("nappa-stanley", "Nappa, Stanley & Coventry", f"Polynova Nappa, Stanley and Coventry. {USES}",
-     ["Polynova Nappa", "Stanley", "Coventry"]),
+    ("nappa-stanley", "Sakka, Stanley & Coventry", f"Polynova Sakka, Stanley and Coventry. {USES}",
+     ["Polynova Sakka", "Stanley", "Coventry"]),
     ("sherpa", "Polynova Sherpa", f"Bajra design, 0.8 mm thickness. {USES}", ["Polynova Sherpa"]),
     ("embroidered-leatherette", "Embroidered Leatherette", f"Diamond-quilted designs. {USES}",
      ["Embroidered Leatherette"]),
@@ -337,6 +337,33 @@ def run_chrome(slug, tmp, *args):
                     "--allow-file-access-from-files", *args], check=True, capture_output=True, timeout=90)
 
 
+def check_photos(slug, doc, sections, ranges, pages):
+    """Stop the build if any sample on a website page is not the photo that
+    belongs to its label."""
+    def middle(image, box):
+        x0, y0, x1, y1 = box
+        w, h = x1 - x0, y1 - y0
+        part = image.crop([round(v) for v in (x0 + w * .35, y0 + h * .38, x0 + w * .65, y0 + h * .58)])
+        return part.resize((1, 1), Image.BOX).getpixel((0, 0))
+
+    for section in sections:
+        for n, items in enumerate(pages_of(ranges[section["name"]])):
+            number = section["page"] + n
+            sheet = doc[number - 1]
+            tiles = sheet.get_image_info()[4:]  # after the four strips at the top
+            if len(tiles) != len(items):
+                raise RuntimeError(f"{slug}: page {number} has {len(tiles)} photos for {len(items)} labels")
+            with Image.open(pages / f"{number:02d}.webp") as shown:
+                shown = shown.convert("RGB")
+            scale = shown.width / sheet.rect.width
+            for item, tile in zip(items, tiles):
+                with Image.open(url2pathname(urlparse(item["image"]).path)) as photo:
+                    want = middle(photo.convert("RGB"), (0, 0, *photo.size))
+                got = middle(shown, [v * scale for v in tile["bbox"]])
+                if max(abs(a - b) for a, b in zip(want, got)) > 22:
+                    raise RuntimeError(f'{slug}: page {number} shows the wrong photo for {section["name"]} {item["code"]}')
+
+
 def build(entry, ranges, tmp):
     slug, title, desc = entry[:3]
     page, raw, pdf = tmp / f"{slug}.html", tmp / f"{slug}.pdf", tmp / f"rohan-fabrics-{slug}.pdf"
@@ -352,7 +379,11 @@ def build(entry, ranges, tmp):
             raise RuntimeError(f"{slug}: page {number} has a white border, something sticks out of the page")
     doc[0].get_pixmap(dpi=60).save(tmp / f"{slug}.jpg", jpg_quality=85)
     doc.save(pdf, garbage=4, deflate=True)
-    # The same pages as images, for the viewer on the website.
+    # The same pages as images, for the viewer on the website. Read the saved
+    # file again: saving renumbers the photos inside `doc`, and drawing from it
+    # afterwards can put a photo under another one's label.
+    doc.close()
+    doc = fitz.open(pdf)
     pages, digest = tmp / "pages" / slug, hashlib.sha256()
     pages.mkdir(parents=True)
     for number, sheet in enumerate(doc, 1):
@@ -360,6 +391,7 @@ def build(entry, ranges, tmp):
         image = pages / f"{number:02d}.webp"
         Image.frombytes("RGB", (pix.width, pix.height), pix.samples).save(image, quality=78, method=4)
         digest.update(image.read_bytes())
+    check_photos(slug, doc, sections, ranges, pages)
     return {"slug": slug, "version": digest.hexdigest()[:10], "sections": sections,
             "page_width": pix.width, "page_height": pix.height, "title": title, "description": desc, "file": pdf.name, "cover": f"{slug}.jpg",
             "pages": expected, "size_mb": round(pdf.stat().st_size / 1e6, 1)}

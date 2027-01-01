@@ -1,7 +1,7 @@
 [
   {
     "slug": "full-range",
-    "version": "4c04cded23",
+    "version": "1930a85b8e",
     "sections": [
       {
         "name": "Mayur 0.8",
@@ -28,7 +28,7 @@
         "page": 9
       },
       {
-        "name": "Polynova Nappa",
+        "name": "Polynova Sakka",
         "page": 10
       },
       {
@@ -79,11 +79,11 @@
     "file": "rohan-fabrics-full-range.pdf",
     "cover": "full-range.jpg",
     "pages": 23,
-    "size_mb": 14.4
+    "size_mb": 17.6
   },
   {
     "slug": "mayur-08",
-    "version": "df6421e2b7",
+    "version": "540c93307c",
     "sections": [
       {
         "name": "Mayur 0.8",
@@ -97,11 +97,11 @@
     "file": "rohan-fabrics-mayur-08.pdf",
     "cover": "mayur-08.jpg",
     "pages": 4,
-    "size_mb": 2.0
+    "size_mb": 3.0
   },
   {
     "slug": "mayur-nappa-2",
-    "version": "6f48815dd2",
+    "version": "ae1dcdf89e",
     "sections": [
       {
         "name": "Mayur Nappa 2.0",
@@ -115,11 +115,11 @@
     "file": "rohan-fabrics-mayur-nappa-2.pdf",
     "cover": "mayur-nappa-2.jpg",
     "pages": 3,
-    "size_mb": 1.7
+    "size_mb": 1.8
   },
   {
     "slug": "mayur-sakka-08",
-    "version": "91847ecf70",
+    "version": "d08cadbe9d",
     "sections": [
       {
         "name": "Mayur Sakka 0.8",
@@ -137,7 +137,7 @@
   },
   {
     "slug": "mayur-sakka-pro",
-    "version": "0b2892c5e1",
+    "version": "fc627d6fd1",
     "sections": [
       {
         "name": "Mayur Sakka Pro 0.9",
@@ -151,11 +151,11 @@
     "file": "rohan-fabrics-mayur-sakka-pro.pdf",
     "cover": "mayur-sakka-pro.jpg",
     "pages": 3,
-    "size_mb": 1.2
+    "size_mb": 1.3
   },
   {
     "slug": "mayur-kabbo",
-    "version": "1d0c870fc4",
+    "version": "29210ae49d",
     "sections": [
       {
         "name": "Mayur Kabbo 0.95",
@@ -169,11 +169,11 @@
     "file": "rohan-fabrics-mayur-kabbo.pdf",
     "cover": "mayur-kabbo.jpg",
     "pages": 3,
-    "size_mb": 1.3
+    "size_mb": 1.6
   },
   {
     "slug": "mayur-turkish",
-    "version": "2edea806ba",
+    "version": "f5aa0b4298",
     "sections": [
       {
         "name": "Mayur Turkish Leather",
@@ -187,14 +187,14 @@
     "file": "rohan-fabrics-mayur-turkish.pdf",
     "cover": "mayur-turkish.jpg",
     "pages": 3,
-    "size_mb": 1.8
+    "size_mb": 1.9
   },
   {
     "slug": "nappa-stanley",
-    "version": "34d972d457",
+    "version": "59e6c7a6c8",
     "sections": [
       {
-        "name": "Polynova Nappa",
+        "name": "Polynova Sakka",
         "page": 3
       },
       {
@@ -208,16 +208,16 @@
     ],
     "page_width": 1323,
     "page_height": 1871,
-    "title": "Nappa, Stanley & Coventry",
-    "description": "Polynova Nappa, Stanley and Coventry. For seat covers, sofas, chairs and bags.",
+    "title": "Sakka, Stanley & Coventry",
+    "description": "Polynova Sakka, Stanley and Coventry. For seat covers, sofas, chairs and bags.",
     "file": "rohan-fabrics-nappa-stanley.pdf",
     "cover": "nappa-stanley.jpg",
     "pages": 6,
-    "size_mb": 1.9
+    "size_mb": 2.2
   },
   {
     "slug": "sherpa",
-    "version": "f5a2c53262",
+    "version": "505b411802",
     "sections": [
       {
         "name": "Polynova Sherpa",
@@ -235,7 +235,7 @@
   },
   {
     "slug": "embroidered-leatherette",
-    "version": "9c47a32e43",
+    "version": "a988a82df7",
     "sections": [
       {
         "name": "Embroidered Leatherette",
@@ -249,11 +249,11 @@
     "file": "rohan-fabrics-embroidered-leatherette.pdf",
     "cover": "embroidered-leatherette.jpg",
     "pages": 4,
-    "size_mb": 1.4
+    "size_mb": 1.8
   },
   {
     "slug": "car-matting",
-    "version": "dcc51100e5",
+    "version": "35b588b795",
     "sections": [
       {
         "name": "Matting",
@@ -267,11 +267,11 @@
     "file": "rohan-fabrics-car-matting.pdf",
     "cover": "car-matting.jpg",
     "pages": 3,
-    "size_mb": 1.6
+    "size_mb": 1.5
   },
   {
     "slug": "car-furnishing-fabrics",
-    "version": "2d36774639",
+    "version": "b2448a612a",
     "sections": [
       {
         "name": "Auto Roof Fabric",
@@ -297,11 +297,11 @@
     "file": "rohan-fabrics-car-furnishing-fabrics.pdf",
     "cover": "car-furnishing-fabrics.jpg",
     "pages": 7,
-    "size_mb": 3.1
+    "size_mb": 3.8
   },
   {
     "slug": "bus-fabric",
-    "version": "005680fd79",
+    "version": "4a91a3293b",
     "sections": [
       {
         "name": "Bus Fabric",
@@ -315,6 +315,6 @@
     "file": "rohan-fabrics-bus-fabric.pdf",
     "cover": "bus-fabric.jpg",
     "pages": 4,
-    "size_mb": 2.8
+    "size_mb": 3.1
   }
 ]

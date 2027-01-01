@@ -218,7 +218,7 @@ def cover(slug, photo_of):
     """The finished A4 cover photo, or None if this cover is drawn instead."""
     c = lambda name, code: colour_of(photo_of(name, code))
     m, n2, sk, pu, k, tl = "Mayur 0.8", "Mayur Nappa 2.0", "Mayur Sakka 0.8", "Mayur Sakka Pro 0.9", "Mayur Kabbo 0.95", "Mayur Turkish Leather"
-    e, h, s, pn, v = "Embroidered Leatherette", "Polynova Sherpa", "Stanley", "Polynova Nappa", "Velvet"
+    e, h, s, pn, v = "Embroidered Leatherette", "Polynova Sherpa", "Stanley", "Polynova Sakka", "Velvet"
     if slug == "full-range":
         photo = _open("studio-1.jpg")
     elif slug == "mayur-08":
