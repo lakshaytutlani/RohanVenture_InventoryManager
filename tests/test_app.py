@@ -448,6 +448,31 @@ def test_about_page_renders_without_shades(anon_client, monkeypatch):
     assert "Find your shade" not in response.get_data(as_text=True)
 
 
+def test_car_studio_opens_with_no_auth_and_sits_next_to_login(anon_client):
+    for page in ("/", "/studio"):
+        response = anon_client.get(page)
+        assert response.status_code == 200
+        nav = re.search(r"<nav.*?</nav>", response.get_data(as_text=True), re.S).group()
+        assert re.findall(r">([^<>]+)</a>", nav)[-2:] == ["Car Studio", "Login"]
+
+
+def test_car_studio_has_a_cabin_for_every_car(anon_client):
+    page = anon_client.get("/studio").get_data(as_text=True)
+    for script in ("cabin.js", "studio.js"):
+        assert f"studio/{script}" in page
+        assert anon_client.get(f"/static/studio/{script}").status_code == 200
+    cars = anon_client.get("/static/studio/studio.js").get_data(as_text=True).split("const COLOURS")[0]
+    drawn = dict(re.findall(r'(\w+): "(\w+)"', anon_client.get("/static/studio/cabin.js").get_data(as_text=True).split("const W")[0]))
+    bodies = re.findall(r'\["[^"]+", "(\w+)", "[^"]+"\]', cars)
+    assert len(bodies) == 12
+    seams = anon_client.get("/static/studio/cabins/cabins.json").get_json()
+    for body in set(bodies):
+        photo = drawn[body]
+        assert photo in seams
+        for name in (f"{photo}.webp", f"{photo}-mask.webp"):
+            assert anon_client.get(f"/static/studio/cabins/{name}").status_code == 200
+
+
 def test_catalogue_viewer_unknown_slug_is_404(anon_client):
     assert anon_client.get("/view/no-such-catalogue").status_code == 404
 
@@ -1163,7 +1188,7 @@ def test_public_routes_remain_reachable_with_no_session_throughout(anon_client):
 # open-redirect, already-authenticated /login redirect, HEAD handling.
 # ---------------------------------------------------------------------------
 
-KNOWN_PUBLIC_PATHS = {"/", "/view/<slug>", "/contact", "/robots.txt", "/login", "/logout"}
+KNOWN_PUBLIC_PATHS = {"/", "/studio", "/view/<slug>", "/contact", "/robots.txt", "/login", "/logout"}
 
 
 def test_every_route_is_login_gated_or_explicitly_public():

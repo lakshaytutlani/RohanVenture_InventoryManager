@@ -1,0 +1,12 @@
+  <header class="bar">
+    <div class="wrap">
+      <a class="brand" href="{{ url_for('about') }}">Rohan Fabrics</a>
+      <nav aria-label="Main">
+        {% if catalogues %}<a class="section-link" href="{{ url_for('about') }}#catalogues">Catalogues</a>{% endif %}
+        {% if shades %}<a class="section-link" href="{{ url_for('about') }}#shades">Shades</a>{% endif %}
+        <a class="section-link" href="{{ url_for('about') }}#visit">Showrooms</a>
+        <a href="{{ url_for('car_studio') }}"{% if request.endpoint == 'car_studio' %} aria-current="page"{% endif %}>Car Studio</a>
+        <a href="{{ url_for('login') }}">Login</a>
+      </nav>
+    </div>
+  </header>

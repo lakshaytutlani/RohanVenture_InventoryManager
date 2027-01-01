@@ -241,6 +241,16 @@ chosen over a database because it's free, and because the shop owner wants to
 be able to open and eyeball (or manually correct) the ledger directly at any
 time.
 
+## Car Studio
+
+`/studio` (public) lets visitors try seat designs and colours in a car cabin. The
+last look is saved in the visitor's own browser; nothing is sent to the server.
+
+- `static/studio/studio.js`: cars, colours, designs and ready themes. Add one line to add a car.
+- `static/studio/cabin.js`: recolours the cabin photo. A 3D version can replace this file.
+- `studio/build.py`: turns the photos in `studio/photos/` into the layers in
+  `static/studio/cabins/`. The cabin photos are AI-made and show a typical cabin, not exact models.
+
 ## PDF catalogues
 
 The public page (`/`) offers the PDFs in `static/catalogues/` for download, and

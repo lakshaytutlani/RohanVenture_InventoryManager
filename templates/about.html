@@ -7,39 +7,7 @@
   <meta name="description" content="Rohan Fabrics Pvt. Ltd. - leatherette and fabrics for car seats, sofas, chairs, bags and buses. Two showrooms in Karol Bagh, New Delhi, since 1989.">
   <meta name="theme-color" content="#0b0b0d">
   <style>
-    :root {
-      --bg: #0b0b0d; --raised: #17171b; --line: #2c2c33;
-      --text: #f5f1ea; --muted: #b5aea3;
-      --gold: #FFBD58; --gold-light: #ffcf85; --on-gold: #1a1409;
-      --paper: #f3ede2; --ink: #211c17; --ink-muted: #655b50; --paper-line: #d9cfbf;
-    }
-    * { box-sizing: border-box; }
-    html { scroll-behavior: smooth; scroll-padding-top: 76px; }
-    body { margin: 0; background: var(--bg); color: var(--text); font: 16px/1.55 "Avenir Next", "Segoe UI", Roboto, -apple-system, Arial, sans-serif; }
-    img { display: block; max-width: 100%; height: auto; }
-    a { color: inherit; }
-    svg { flex: none; }
-    :focus-visible { outline: 3px solid var(--gold); outline-offset: 3px; }
-    .shades :focus-visible { outline-color: #8a4b00; }
-    .wrap { max-width: 1180px; margin: 0 auto; padding: 0 24px; }
-    h1, h2, h3, p { margin: 0; }
-    h1, h2 { font-weight: 800; letter-spacing: -.025em; line-height: 1.05; text-wrap: balance; }
-    h2 { font-size: clamp(30px, 4.4vw, 46px); }
-    .lead { text-wrap: pretty; margin-top: 14px; max-width: 56ch; font-size: 17px; color: var(--muted); }
-
-    .bar { position: sticky; top: 0; z-index: 5; background: var(--bg); border-bottom: 1px solid var(--line); }
-    .bar .wrap { display: flex; align-items: center; gap: 26px; min-height: 64px; }
-    .brand { margin-right: auto; font-size: 19px; font-weight: 800; letter-spacing: -.02em; text-decoration: none; white-space: nowrap; }
-    .bar nav { display: flex; align-items: center; gap: 26px; }
-    .bar nav a { display: inline-flex; align-items: center; min-height: 44px; font-size: 15px; font-weight: 600; color: var(--muted); text-decoration: none; }
-    .bar nav a:hover { color: var(--text); }
-
-    .button { display: inline-flex; align-items: center; justify-content: center; gap: 10px; min-height: 48px; padding: 0 24px; border: 1.5px solid var(--gold); border-radius: 999px; background: var(--gold); color: var(--on-gold); font: inherit; font-weight: 700; text-decoration: none; cursor: pointer; transition: background .15s; }
-    .button:hover { background: var(--gold-light); }
-    .button.quiet { background: none; color: var(--gold); }
-    .button.quiet:hover { background: rgba(255, 189, 88, .12); }
-    .button:disabled { opacity: .6; cursor: default; }
-
+    {% include "_public.css" %}
     .hero { background: linear-gradient(180deg, #17130f, var(--bg)); }
     .hero img { border-radius: 18px; }
     .hero .wrap { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.25fr); align-items: center; gap: 48px; padding-top: 52px; padding-bottom: 60px; }
@@ -70,6 +38,7 @@
 
     /* Shade finder, on paper: colours are easier to judge on a light page. */
     .shades { background: var(--paper); color: var(--ink); }
+    .shades :focus-visible { outline-color: #8a4b00; }
     .shades .lead { color: var(--ink-muted); }
     .picks { display: flex; flex-wrap: wrap; gap: 10px; margin: 30px 0 26px; }
     .pick { display: inline-flex; align-items: center; gap: 9px; min-height: 44px; padding: 0 17px 0 11px; border: 1.5px solid var(--paper-line); border-radius: 999px; background: #fffdf8; color: var(--ink); font: inherit; font-size: 15px; font-weight: 600; cursor: pointer; }
@@ -134,9 +103,7 @@
       .visit { grid-template-columns: minmax(0, 1fr); }
     }
     @media (max-width: 760px) {
-      .wrap { padding: 0 18px; }
       .section { padding: 60px 0; }
-      .bar .section-link { display: none; }
       .hero .wrap { grid-template-columns: minmax(0, 1fr); gap: 20px; padding-top: 36px; padding-bottom: 40px; }
       .shelf { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 30px 16px; }
       .book .row { align-items: flex-start; margin-top: 12px; }
@@ -170,17 +137,7 @@
     <symbol id="i-pin" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 21s7-6.2 7-11.500a7 7 0 0 0-14 0C5 14.8 12 21 12 21z"/><circle cx="12" cy="9.5" r="2.5"/></symbol>
   </svg>
 
-  <header class="bar">
-    <div class="wrap">
-      <a class="brand" href="/">Rohan Fabrics</a>
-      <nav aria-label="Main">
-        {% if catalogues %}<a class="section-link" href="#catalogues">Catalogues</a>{% endif %}
-        {% if shades %}<a class="section-link" href="#shades">Shades</a>{% endif %}
-        <a class="section-link" href="#visit">Showrooms</a>
-        <a href="/login">Login</a>
-      </nav>
-    </div>
-  </header>
+  {% include "_public_header.html" %}
 
   <main>
     <div class="hero">

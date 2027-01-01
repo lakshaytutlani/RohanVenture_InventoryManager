@@ -296,6 +296,13 @@ def about():
     return render_template("about.html", catalogues=PDF_CATALOGUES, **SHADES)
 
 
+@app.route("/studio")
+def car_studio():
+    """Public Car Studio: try seat, roof and mat colours in a drawn cabin.
+    Everything runs in the browser (static/studio/); nothing is stored here."""
+    return render_template("studio.html", catalogues=PDF_CATALOGUES, shades=SHADES["shades"])
+
+
 @app.route("/view/<slug>")
 def view_catalogue(slug):
     """Public page-by-page viewer for one PDF catalogue, made for phones: the

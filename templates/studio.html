@@ -1,0 +1,142 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Car Studio - Rohan Fabrics</title>
+  <meta name="description" content="Try seat cover designs and colours for seats, roof and floor mats in popular Indian cars. From Rohan Fabrics, Karol Bagh.">
+  <meta name="theme-color" content="#0b0b0d">
+  <style>
+    {% include "_public.css" %}
+    .studio { display: grid; grid-template-columns: minmax(0, 1fr) 400px; gap: 0 36px; align-items: start; max-width: 1380px; padding-top: 28px; padding-bottom: 64px; }
+    .stage { position: sticky; top: 88px; }
+    .view { position: relative; overflow: hidden; border-radius: 18px; background: var(--raised); }
+    #cabin { position: relative; aspect-ratio: 1600 / 1206; background: #24201e; }
+    #cabin canvas { display: block; width: 100%; height: 100%; object-fit: cover; transition: opacity .25s; }
+    #cabin[data-state=loading] canvas { opacity: .45; }
+    #cabin[data-state=failed]::after { content: "The cabin picture could not load. Check your connection and refresh the page."; position: absolute; inset: 0; display: grid; place-items: center; padding: 24px; text-align: center; background: #24201e; color: #fff; }
+    .tag { position: absolute; left: 14px; bottom: 14px; padding: 8px 14px; border-radius: 10px; background: rgba(11, 11, 13, .84); pointer-events: none; }
+    .tag b { display: block; font-size: 17px; line-height: 1.25; }
+    .tag span { font-size: 13px; color: var(--muted); }
+
+    .summary { margin-top: 18px; padding: 20px 24px; border-radius: 18px; background: var(--raised); }
+    .summary h2 { font-size: 18px; letter-spacing: -.01em; }
+    .summary dl { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 14px 20px; margin: 14px 0 0; }
+    .summary dt { font-size: 13px; color: var(--muted); }
+    .summary dd { margin: 2px 0 0; font-weight: 600; line-height: 1.35; }
+    .summary dd i { display: inline-block; width: 14px; height: 14px; margin-right: 8px; border-radius: 50%; vertical-align: -2px; box-shadow: 0 0 0 1px #6a6a74; }
+    .summary dd span { display: block; font-size: 13px; font-weight: 400; color: var(--muted); font-variant-numeric: tabular-nums; }
+    .note { margin-top: 16px; font-size: 14px; color: var(--muted); }
+
+    .panel h1 { font-size: 36px; }
+    .panel > p { margin-top: 8px; color: var(--muted); }
+    .panel h2, .panel h3, .panel .label { display: block; margin: 0 0 10px; font-size: 15px; font-weight: 700; letter-spacing: 0; line-height: 1.3; }
+    .group { margin-top: 26px; }
+    select { width: 100%; height: 50px; padding: 0 14px; border: 1px solid #4a4a54; border-radius: 10px; background: var(--raised); color: var(--text); font: inherit; font-weight: 600; }
+    .presets, .designs { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
+    .panel button { font: inherit; color: var(--text); cursor: pointer; }
+    .preset, .design { min-height: 48px; padding: 8px; border: 1.5px solid var(--line); border-radius: 12px; background: var(--raised); text-align: left; line-height: 1.25; }
+    .panel .preset, .panel .design, .panel .chip { font-size: 14px; font-weight: 600; }
+    .preset i { display: block; height: 30px; margin-bottom: 8px; border-radius: 6px; box-shadow: inset 0 0 0 1px rgba(255, 255, 255, .14); }
+    .design { display: flex; align-items: center; gap: 10px; }
+    .preset:hover, .design:hover, .chip:hover { border-color: #6a6a74; }
+    .panel [aria-pressed="true"] { border-color: var(--gold); box-shadow: 0 0 0 1px var(--gold); }
+    .sample { flex: none; width: 40px; height: 40px; border-radius: 7px; background-color: #a9683b; }
+    .sample.diamond { background-image: repeating-linear-gradient(45deg, rgba(0,0,0,.5) 0 1.5px, transparent 1.5px 10px), repeating-linear-gradient(-45deg, rgba(0,0,0,.5) 0 1.5px, transparent 1.5px 10px); }
+    .sample.dual { background-image: linear-gradient(90deg, #ebe4d5 25%, transparent 25% 75%, #ebe4d5 75%); }
+    .sample.perforated { background-image: radial-gradient(rgba(0,0,0,.65) 1.2px, transparent 1.6px); background-size: 6px 6px; }
+    .sample.ribbed { background-image: repeating-linear-gradient(rgba(255,255,255,.22) 0, rgba(0,0,0,.05) 6px, rgba(0,0,0,.55) 8px); }
+
+    .tabs { display: grid; grid-template-columns: repeat(3, 1fr); margin-top: 28px; padding: 4px; border-radius: 14px; background: var(--raised); }
+    .panel .tabs button { min-height: 44px; border: 0; border-radius: 10px; background: none; color: var(--muted); font-weight: 700; }
+    .panel .tabs button[aria-selected="true"] { background: var(--gold); color: var(--on-gold); }
+    .colours .top { display: flex; justify-content: space-between; gap: 12px; }
+    .colours .chosen { font-size: 15px; color: var(--muted); }
+    .swatches { display: grid; grid-template-columns: repeat(6, 1fr); gap: 10px; }
+    .panel .swatch { height: 46px; padding: 0; border: 1.5px solid #4a4a54; border-radius: 10px; background: var(--c); }
+    .panel .swatch[aria-pressed="true"] { border-color: var(--bg); box-shadow: 0 0 0 2.5px var(--gold); }
+    .custom { display: flex; align-items: center; gap: 10px; margin-top: 12px; font-size: 14px; color: var(--muted); }
+    .custom input { height: 44px; border: 1px solid #4a4a54; border-radius: 10px; background: var(--raised); color: var(--text); font: inherit; }
+    .custom [type="color"] { width: 54px; padding: 4px; cursor: pointer; }
+    .custom [type="text"] { width: 112px; padding: 0 12px; }
+    .custom [aria-invalid] { border-color: #e0705f; }
+    .chips { display: flex; flex-wrap: wrap; gap: 10px; }
+    .chip { min-height: 44px; padding: 0 18px; border: 1.5px solid var(--line); border-radius: 999px; background: var(--raised); }
+    .panel .reset { width: 100%; margin-top: 30px; color: var(--gold); font-weight: 700; }
+    .sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+
+    @media (max-width: 1060px) { .studio { grid-template-columns: minmax(0, 1fr) 340px; gap: 0 24px; } .summary dl { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+    @media (max-width: 860px) {
+      .studio { display: flex; flex-direction: column; align-items: stretch; padding-top: 0; }
+      .stage { display: contents; }
+      /* The car stays in sight while colours are being tried. */
+      .view { position: sticky; top: 64px; z-index: 3; margin: 0 -18px; border-radius: 0; box-shadow: 0 10px 18px -8px #000; }
+      #cabin { max-height: 46vh; width: 100%; }
+      .panel { order: 1; padding-top: 22px; }
+      .summary { order: 2; margin-top: 30px; }
+      .note { order: 3; }
+      .tag { left: 10px; bottom: 10px; padding: 5px 10px; }
+      .tag b { font-size: 14px; }
+      .tag span { font-size: 12px; }
+    }
+    @media (max-width: 860px) and (max-height: 520px) { .view { position: relative; top: 0; } #cabin { max-height: none; } }
+    @media (prefers-reduced-motion: reduce) { * { transition: none !important; } }
+  </style>
+</head>
+<body>
+  {% include "_public_header.html" %}
+
+  <main class="wrap studio">
+    <div class="stage">
+      <div class="view">
+        <div id="cabin" data-base="{{ url_for('static', filename='studio/cabins/') }}"></div>
+        <div class="tag"><b id="car-name"></b><span id="car-kind"></span></div>
+      </div>
+      <section class="summary" aria-labelledby="summary-title">
+        <h2 id="summary-title">Your configuration</h2>
+        <dl id="summary"></dl>
+      </section>
+      <p class="note">The picture shows a typical cabin for this type of car, not the exact model. Screens change colours a little, so please check a real sample before you order.</p>
+    </div>
+
+    <div class="panel">
+      <h1>Car Studio</h1>
+      <p>Tap the seats, roof or mats in the picture, then pick a colour.</p>
+      <noscript><p>Please turn on JavaScript to use the Car Studio.</p></noscript>
+
+      <div class="group"><label class="label" for="car">Your car</label><select id="car"></select></div>
+      <div class="group"><h2 id="themes">Ready themes</h2><div class="presets" id="presets" role="group" aria-labelledby="themes"></div></div>
+
+      <div class="tabs" role="tablist" aria-label="Part of the cabin">
+        {% for zone, name in [('seats', 'Seats'), ('roof', 'Roof'), ('floor', 'Floor')] %}
+        <button type="button" role="tab" id="tab-{{ zone }}" aria-controls="zone-{{ zone }}" data-zone="{{ zone }}">{{ name }}</button>
+        {% endfor %}
+      </div>
+
+      {% macro colours(part, title) %}
+      <div class="group colours" data-part="{{ part }}" role="group" aria-labelledby="{{ part }}-title">
+        <div class="top"><h3 id="{{ part }}-title">{{ title }}</h3><span class="chosen"></span></div>
+        <div class="swatches"></div>
+        <div class="custom"><span>Your own colour</span><input type="color" aria-label="{{ title }}, pick any"><input type="text" maxlength="7" spellcheck="false" autocomplete="off" aria-label="{{ title }}, hex code"></div>
+      </div>
+      {% endmacro %}
+
+      <div role="tabpanel" id="zone-seats" aria-labelledby="tab-seats">
+        <div class="group"><h3 id="designs-title">Seat cover design</h3><div class="designs" id="designs" role="group" aria-labelledby="designs-title"></div></div>
+        {{ colours('seat', 'Seat colour') }}
+        {{ colours('accent', 'Stitching') }}
+      </div>
+      <div role="tabpanel" id="zone-roof" aria-labelledby="tab-roof" hidden>{{ colours('roof', 'Roof colour') }}</div>
+      <div role="tabpanel" id="zone-floor" aria-labelledby="tab-floor" hidden>
+        {{ colours('floor', 'Mat colour') }}
+        <div class="group"><h3 id="textures-title">Mat texture</h3><div class="chips" id="textures" role="group" aria-labelledby="textures-title"></div></div>
+      </div>
+
+      <button class="button quiet reset" type="button" id="reset">Reset to Default</button>
+    </div>
+  </main>
+
+  <script src="{{ url_for('static', filename='studio/cabin.js') }}"></script>
+  <script src="{{ url_for('static', filename='studio/studio.js') }}"></script>
+</body>
+</html>
