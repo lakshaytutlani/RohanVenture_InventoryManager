@@ -5,3 +5,4 @@ __pycache__/
 .env
 service-account*.json
 *.json.key
+node_modules

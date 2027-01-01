@@ -473,6 +473,16 @@ def test_car_studio_has_a_cabin_for_every_car(anon_client):
             assert anon_client.get(f"/static/studio/cabins/{name}").status_code == 200
 
 
+def test_car_studio_3d_files_are_there_and_versioned(anon_client):
+    page = anon_client.get("/studio").get_data(as_text=True)
+    assert re.search(r"cabin3d\.js\?v=[0-9a-f]{10}", page)
+    models = anon_client.get("/static/studio/studio.js").get_data(as_text=True).split("const MODELS_3D")[1].split(";")[0]
+    for model in re.findall(r'"(\w+\.glb)"', models):
+        assert anon_client.get(f"/static/studio/{model}").data[:4] == b"glTF"
+    for name in ("cabin3d.js", "grain.webp"):
+        assert anon_client.get(f"/static/studio/{name}").status_code == 200
+
+
 def test_catalogue_viewer_unknown_slug_is_404(anon_client):
     assert anon_client.get("/view/no-such-catalogue").status_code == 404
 

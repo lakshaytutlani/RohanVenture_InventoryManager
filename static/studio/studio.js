@@ -1,4 +1,5 @@
-// Car Studio page: choices, saved state and summary. cabin.js does the drawing.
+// Car Studio page: choices, saved state and summary. cabin.js draws the photo
+// cabins; cabin3d.js draws the cars listed in MODELS_3D in real 3D.
 
 // body is a key of BODIES in cabin.js. To add a car, add a line here.
 const CARS = {
@@ -8,10 +9,20 @@ const CARS = {
   Mahindra: [["XUV700", "suv7", "SUV, up to 7 seats"], ["Scorpio-N", "suv7", "SUV, up to 7 seats"], ["Thar", "offroad", "Off-roader, 4 seats"]],
 };
 
+const MODELS_3D = { "Hyundai Creta": "creta.glb" };
+const VIEWS = { front: "Front", close: "Close-up", rear: "Back", mats: "Mats", dash: "Dashboard" };
+const ZONE_VIEW = { seats: "front", roof: "roof", floor: "mats" };
+
 const COLOURS = [
   ["Charcoal Black", "#1f1f22"], ["Slate Grey", "#6c737a"], ["Light Grey", "#c4c3be"], ["Ivory", "#ebe4d5"],
   ["Beige", "#cdb898"], ["Tan Cognac", "#a9683b"], ["Saddle Brown", "#7a4a2b"], ["Espresso", "#3e2c24"],
   ["Wine Red", "#6e1f2b"], ["Cherry Red", "#b3202c"], ["Olive Green", "#5c6142"], ["Navy Blue", "#26344f"],
+];
+// Mayur Nappa 2.0, as the average colour of each catalogue photo.
+const NAPPA = [
+  ["Nappa 1 Black", "#232325"], ["Nappa 2 Beige", "#c3b299"], ["Nappa 3 Tan", "#ae603f"], ["Nappa 4 Ivory", "#d3cbb9"],
+  ["Nappa 5 Cream", "#d2c5aa"], ["Nappa 6 Potato Pink", "#b2a197"], ["Nappa 7 Camel", "#c79862"], ["Nappa 8 Brown", "#a2725a"],
+  ["Nappa 9 Light Coffee", "#765c4d"], ["Nappa 10 Green", "#3abfb6"], ["Nappa 11 Coffee", "#403029"],
 ];
 const DESIGNS = { solid: "Solid Classic", diamond: "Diamond Quilted", dual: "Dual-Tone Sport", perforated: "Perforated Leather", ribbed: "Horizontal Ribbed" };
 const TEXTURES = { plain: "Plain", barfi: "Barfi", leaf: "Leaf", chain: "Chain" };
@@ -26,7 +37,7 @@ const STORE = "rohan-car-studio";
 
 const $ = (id) => document.getElementById(id);
 const isHex = (value) => /^#[0-9a-f]{6}$/i.test(value);
-const nameOf = (hex) => (COLOURS.find(([, c]) => c === hex) || ["Custom colour"])[0];
+const nameOf = (hex) => ([...COLOURS, ...NAPPA].find(([, c]) => c === hex) || ["Custom colour"])[0];
 const findCar = (full) => {
   for (const [brand, models] of Object.entries(CARS)) {
     for (const [model, body, kind] of models) if (`${brand} ${model}` === full) return { full, body, kind };
@@ -48,7 +59,36 @@ function load() {
 
 const state = load();
 const cabin = createCabin($("cabin"), { base: $("cabin").dataset.base, onZone: showZone });
-let body = null;
+let body = null, space = null; // space: the 3D cabin, loaded the first time it is needed
+
+// Shows the 3D cabin for cars that have one. The photo stays until it is ready,
+// and for good if this phone or browser cannot draw it.
+function show3D(car) {
+  const model = MODELS_3D[car.full], box = $("cabin3d");
+  const live = (on) => { box.dataset.on = String(on); $("views").hidden = !on; if ($("hint")) $("hint").hidden = !on; $("cabin").inert = on; note(on); };
+  if (!model) { $("loading").hidden = true; return live(false); }
+  if (!space) {
+    space = { ready: false, failed: false };
+    const fail = () => { Object.assign(space, { ready: false, failed: true }); $("loading").hidden = true; live(false); };
+    const script = document.createElement("script");
+    script.src = box.dataset.viewer;
+    script.onerror = fail;
+    script.onload = () => {
+      try {
+        space.cabin = createCabin3D(box, { url: box.dataset.base + model + box.dataset.version, grain: box.dataset.base + "grain.webp", onZone: showZone, onFail: fail,
+          onReady() { space.ready = true; $("loading").hidden = true; draw(); } });
+        draw();
+      } catch { fail(); } // no WebGL
+    };
+    document.head.append(script);
+  }
+  $("loading").hidden = space.ready || space.failed;
+  live(space.ready);
+}
+function note(is3D) {
+  $("note").textContent = (is3D ? "This is a Creta-size 3D cabin, not an exact copy of the car. " : "The picture shows a typical cabin for this type of car, not the exact model. ")
+    + "Screens change colours a little, so please check a real sample before you order.";
+}
 
 function choose(change) {
   Object.assign(state, change);
@@ -60,7 +100,10 @@ function draw() {
   const car = findCar(state.car), accentName = state.design === "dual" ? "Side colour" : "Stitching";
   if (car.body !== body) { body = car.body; cabin.setBody(body); }
   cabin.update(state);
-  cabin.describe(`${car.full} cabin with ${nameOf(state.seat)} seats in ${DESIGNS[state.design]}, ${nameOf(state.roof)} roof and ${nameOf(state.floor)} mats`);
+  show3D(car);
+  const words = `${car.full} cabin with ${nameOf(state.seat)} seats in ${DESIGNS[state.design]}, ${nameOf(state.roof)} roof and ${nameOf(state.floor)} mats`;
+  cabin.describe(words);
+  if (space?.cabin) { space.cabin.update(state); space.cabin.describe(`3D ${words}. Drag or use the arrow keys to look around.`); }
 
   $("car").value = state.car;
   $("car-name").textContent = car.full;
@@ -156,13 +199,13 @@ $("textures").append(...Object.entries(TEXTURES).map(([key, name]) => {
 
 document.querySelectorAll(".colours").forEach((box) => {
   const part = box.dataset.part;
-  box.querySelector(".swatches").append(...COLOURS.map(([name, hex]) => {
+  box.querySelectorAll(".swatches").forEach((row) => row.append(...(row.dataset.range ? NAPPA : COLOURS).map(([name, hex]) => {
     const b = button("swatch", "hex", hex, "", { "--c": hex });
     b.title = name;
     b.setAttribute("aria-label", name);
     b.addEventListener("click", () => choose({ [part]: hex }));
     return b;
-  }));
+  })));
   const text = box.querySelector("[type=text]");
   box.querySelector("[type=color]").addEventListener("input", (event) => choose({ [part]: event.target.value }));
   text.addEventListener("input", () => {
@@ -173,20 +216,33 @@ document.querySelectorAll(".colours").forEach((box) => {
   text.addEventListener("blur", draw);
 });
 
+function look(view) {
+  space?.cabin?.setView(view);
+  document.querySelectorAll("[data-view]").forEach((b) => b.setAttribute("aria-pressed", String(b.dataset.view === view)));
+}
+$("cabin3d").addEventListener("pointerdown", () => $("hint").remove(), { once: true });
+$("views").append(...Object.entries(VIEWS).map(([key, name]) => {
+  const b = button("", "view", key, name);
+  b.setAttribute("aria-pressed", String(key === "front"));
+  b.addEventListener("click", () => look(key));
+  return b;
+}));
+
 const tabs = [...document.querySelectorAll("[role=tab]")];
 tabs.forEach((tab, n) => {
-  tab.addEventListener("click", () => showZone(tab.dataset.zone));
+  tab.addEventListener("click", () => { showZone(tab.dataset.zone); look(ZONE_VIEW[tab.dataset.zone]); });
   tab.addEventListener("keydown", (event) => {
     const step = { ArrowRight: 1, ArrowLeft: -1 }[event.key];
     if (!step) return;
     event.preventDefault();
     const next = tabs[(n + step + tabs.length) % tabs.length];
     showZone(next.dataset.zone);
+    look(ZONE_VIEW[next.dataset.zone]);
     next.focus();
   });
 });
 
-$("reset").addEventListener("click", () => { choose(DEFAULT); showZone("seats"); });
+$("reset").addEventListener("click", () => { choose(DEFAULT); showZone("seats"); look("front"); });
 
 showZone("seats");
 draw();

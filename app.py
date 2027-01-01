@@ -296,11 +296,17 @@ def about():
     return render_template("about.html", catalogues=PDF_CATALOGUES, **SHADES)
 
 
+# Changes when the 3D files change, so phones never keep an old cabin.
+STUDIO_3D_VERSION = hashlib.sha256(b"".join(
+    (Path(app.static_folder) / "studio" / name).read_bytes() for name in ("cabin3d.js", "creta.glb")
+)).hexdigest()[:10]
+
+
 @app.route("/studio")
 def car_studio():
     """Public Car Studio: try seat, roof and mat colours in a drawn cabin.
     Everything runs in the browser (static/studio/); nothing is stored here."""
-    return render_template("studio.html", catalogues=PDF_CATALOGUES, shades=SHADES["shades"])
+    return render_template("studio.html", catalogues=PDF_CATALOGUES, shades=SHADES["shades"], version3d=STUDIO_3D_VERSION)
 
 
 @app.route("/view/<slug>")

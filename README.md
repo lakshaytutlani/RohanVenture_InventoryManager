@@ -247,7 +247,13 @@ time.
 last look is saved in the visitor's own browser; nothing is sent to the server.
 
 - `static/studio/studio.js`: cars, colours, designs and ready themes. Add one line to add a car.
-- `static/studio/cabin.js`: recolours the cabin photo. A 3D version can replace this file.
+- `static/studio/cabin.js`: recolours the cabin photo. Used for cars without a 3D
+  cabin, and as the fallback where a phone cannot draw 3D.
+- `static/studio/cabin3d.js`, `creta.glb`, `grain.webp`: the 3D cabin for the Creta. The first two
+  are built from `studio/3d/` with `npm install && npm run build` (about 2 minutes). `model.mjs` is the
+  shape, `build.mjs` works out the daylight, `viewer.mjs` is the drawing. The leather grain comes from
+  the Turkish Leather Tan photo. It is a Creta-size cabin, not an exact copy. An artist's `.glb` can
+  replace it if its materials use the same names.
 - `studio/build.py`: turns the photos in `studio/photos/` into the layers in
   `static/studio/cabins/`. The cabin photos are AI-made and show a typical cabin, not exact models.
 

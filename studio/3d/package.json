@@ -1,0 +1,19 @@
+{
+  "name": "car-studio-3d",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "model": "node build.mjs",
+    "viewer": "esbuild viewer.mjs --bundle --minify --format=iife --target=es2022 --legal-comments=none --outfile=../../static/studio/cabin3d.js",
+    "build": "npm run model && npm run viewer"
+  },
+  "devDependencies": {
+    "@gltf-transform/core": "^4.0.0",
+    "@gltf-transform/extensions": "^4.0.0",
+    "@gltf-transform/functions": "^4.0.0",
+    "esbuild": "^0.28.2",
+    "meshoptimizer": "^1.0.0",
+    "three": "0.188.0",
+    "three-mesh-bvh": "^0.9.0"
+  }
+}
