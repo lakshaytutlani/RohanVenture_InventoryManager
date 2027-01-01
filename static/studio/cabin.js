@@ -3,7 +3,10 @@
 // The page only uses createCabin(element, { base, onZone }) and the methods it
 // returns, so a Three.js scene can replace this file:
 //   setBody(name)   load the cabin for a body type (a key of BODIES)
-//   update(look)    { design, seat, accent, roof, floor, texture }, colours as #rrggbb
+//   update(look)    { design, seat, side, accent, roof, floor, texture }. accent is
+//                   #rrggbb; seat, side, roof and floor are { hex, tile, size, shine }:
+//                   tile is the address of a fabric photo, or missing for a plain colour;
+//                   repeat is the matrix from a place on the photo to one on the tile
 //   describe(text)  text for screen readers
 //
 // studio/build.py makes the files in static/studio/cabins: a neutral photo that
@@ -67,6 +70,37 @@ const MATS = {
   },
 };
 
+// A fabric photo in steadily smaller copies, so that it stays clean where it is
+// far away. Regular patterns repeat;
+// others alternate with their mirror image, which hides the joins.
+const TILE = 384;
+function shrink(image) {
+  const levels = [];
+  for (let size = TILE; size >= 6; size /= 2) {
+    const c = document.createElement("canvas");
+    c.width = c.height = size;
+    const x = c.getContext("2d", { willReadFrequently: true });
+    x.imageSmoothingQuality = "high";
+    x.drawImage(levels.length ? levels[levels.length - 1].canvas : image, 0, 0, size, size);
+    levels.push({ size, canvas: c, data: x.getImageData(0, 0, size, size).data });
+  }
+  return levels;
+}
+const mirror = (n) => { n -= 2 * Math.floor(n / 2); return n > 1 ? 2 - n : n; };
+
+// Writes the fabric's colour at u, v (in tiles) into out. step: tiles per pixel.
+function sample(levels, repeat, u, v, step, out) {
+  const { size, data } = levels[Math.max(0, Math.min(levels.length - 1, Math.round(Math.log2(step * TILE * (repeat ? Math.hypot(...repeat) * 0.7 : 1)))))];
+  const s = repeat ? frac(u * repeat[0] + v * repeat[1]) : mirror(u), t = repeat ? frac(u * repeat[2] + v * repeat[3]) : mirror(v);
+  const x = s * (size - 1), y = t * (size - 1), x0 = x | 0, y0 = y | 0;
+  const fx = x - x0, fy = y - y0, right = x0 < size - 1 ? 4 : 0, down = y0 < size - 1 ? size * 4 : 0, i = (y0 * size + x0) * 4;
+  for (let c = 0; c < 3; c++) {
+    const top = data[i + c] + (data[i + right + c] - data[i + c]) * fx;
+    const low = data[i + down + c] + (data[i + down + right + c] - data[i + down + c]) * fx;
+    out[c] = top + (low - top) * fy;
+  }
+}
+
 function createCabin(element, { base, onZone }) {
   const canvas = document.createElement("canvas");
   canvas.width = W;
@@ -75,8 +109,20 @@ function createCabin(element, { base, onZone }) {
   element.replaceChildren(canvas);
   const ctx = canvas.getContext("2d");
   const cabins = fetch(`${base}cabins.json`).then((r) => { if (!r.ok) throw new Error(r.status); return r.json(); });
-  const loaded = {};
+  const loaded = {}, tiles = {};
   let current = null, look = null, wanted = "", queued = false;
+
+  // The fabric photo, or null while it loads; the plain colour shows until then.
+  function tileOf(fabric) {
+    if (!fabric.tile) return null;
+    if (!(fabric.tile in tiles)) {
+      tiles[fabric.tile] = null;
+      const image = new Image();
+      image.src = fabric.tile;
+      image.decode().then(() => { tiles[fabric.tile] = shrink(image); repaint(); }, () => { delete tiles[fabric.tile]; });
+    }
+    return tiles[fabric.tile];
+  }
 
   async function pixels(file) {
     const image = new Image();
@@ -167,22 +213,41 @@ function createCabin(element, { base, onZone }) {
     queued = false;
     if (!current || !look) return;
     const { photo, mask, seams, sides } = current, { light, thread } = design(current, look.design), floor = mats(current, look.texture);
-    const colours = [look.seat, look.roof, look.floor].map(rgb), accent = rgb(look.accent), dual = look.design === "dual";
-    const shine = [46, 10, 12], image = ctx.createImageData(W, H), out = image.data;
+    const parts = [look.seat, look.roof, look.floor, look.side], colours = parts.map((f) => rgb(f.hex)), cloth = parts.map(tileOf);
+    const accent = rgb(look.accent), dual = look.design === "dual", woven = [0, 0, 0];
+    const shine = [look.seat.shine, 10, 12, look.side.shine], backEnd = seams.seat.L[0][0], lip = seams.seat.lip;
+    const image = ctx.createImageData(W, H), out = image.data;
     for (let i = 0, p = 0; p < W * H; p++, i += 4) {
       const seat = mask[i], roof = mask[i + 1], mat = mask[i + 2];
       const zone = seat >= roof && seat >= mat ? 0 : roof >= mat ? 1 : 2;
       const part = mask[i + zone] / 255;
       out[i + 3] = 255;
       if (!part) { out[i] = photo[i]; out[i + 1] = photo[i + 1]; out[i + 2] = photo[i + 2]; continue; }
-      let shade = photo[i + 1] / seams.level[zone], colour = colours[zone], stitch = 0;
+      let shade = photo[i + 1] / seams.level[zone], stitch = 0;
+      const side = zone === 0 && dual && sides[p] ? 3 : zone, tile = cloth[side];
+      let colour = colours[side];
+      if (tile) {
+        // Where this point is on the fabric, in the units of the 2000 px photo.
+        const X = (p % W) * UNIT - 1000, Y = Math.floor(p / W) * UNIT, { size, repeat } = parts[side];
+        if (zone === 0) {
+          const far = Math.abs(X) < 145 && Y < 900 ? 1.7 : 1; // the rear seat
+          const down = far > 1 || Y < backEnd ? Y : Y < lip ? backEnd + (Y - backEnd) * 2.1 : backEnd + (lip - backEnd) * 2.1 + (Y - lip) * 1.15;
+          // Start at the edge of each seat, so a large print is not mirrored there.
+          const across = far > 1 ? X + 145 : X < 0 ? X + 830 : X - 145;
+          sample(tile, repeat, (across * far) / size, ((down - (far > 1 ? 560 : 330)) * far) / size, (UNIT * far) / size, woven);
+        } else {
+          // Roof and floor run away from the camera, towards the middle.
+          const z = 1 / Math.max(60, zone === 1 ? 640 - Y : Y - 620);
+          sample(tile, repeat, (X * z * 620) / size, (420000 * z) / size, (UNIT * 420000 * z * z) / size, woven);
+        }
+        colour = woven;
+      }
       if (zone === 0) {
         shade *= light[p];
         stitch = thread[p];
-        if (dual && sides[p]) colour = accent;
       } else if (zone === 2) shade *= floor[p];
       // Deeper folds, and a soft highlight that also shows on black.
-      const body = shade < 1 ? shade ** 1.18 : 1 + (shade - 1) * 0.55, glow = Math.max(0, shade - 0.72) * shine[zone];
+      const body = shade < 1 ? shade ** 1.18 : 1 + (shade - 1) * 0.55, glow = Math.max(0, shade - 0.72) * shine[side];
       for (let c = 0; c < 3; c++) {
         let value = colour[c] * body + glow * (1 - colour[c] / 300);
         if (stitch) value += (accent[c] * Math.min(1, 0.45 + shade * 0.6) - value) * stitch * 0.85;

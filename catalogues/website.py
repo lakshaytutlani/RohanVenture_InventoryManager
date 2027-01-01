@@ -4,7 +4,7 @@ as the catalogues. Called by build.py; writes into static/catalogues/web/."""
 import colorsys
 import re
 
-from PIL import Image
+from PIL import Image, ImageChops, ImageFilter, ImageStat
 
 import cover_photos
 
@@ -42,9 +42,84 @@ def _family(label, rgb):
     return "Cream and beige" if light > .49 and vivid < .25 else "Tan and brown"
 
 
-def shades(ranges, manifest, pages_of, path_of, out):
-    """Save a small square of every photo and return the list for the page."""
+# Prints whose large areas of light and dark are the design, not the shop light.
+PRINTED = {"Bus Fabric", "BMD Car Fabric", "Turkish Print Suede"}
+
+
+def _repeat(tile):
+    """Cut a regular pattern (quilting, mat textures) to one repeat, so that it
+    continues across the joins. A repeat is a slanted box with sides a and b.
+    Returns it as a square with the matrix that turns a place on the fabric into
+    a place on that square, or None when no clean repeat is found."""
+    grey = tile.convert("L").filter(ImageFilter.GaussianBlur(2.5))
+
+    def misses(size, shifts):  # how badly the photo matches itself when moved
+        small = grey.resize((size, size), Image.BOX)
+        spread = max(ImageStat.Stat(small).stddev[0], .5)
+        for dx, dy in shifts:
+            a = small.crop((max(dx, 0), max(dy, 0), size + min(dx, 0), size + min(dy, 0)))
+            b = small.crop((max(-dx, 0), max(-dy, 0), size - max(dx, 0), size - max(dy, 0)))
+            yield ImageStat.Stat(ImageChops.difference(a, b)).mean[0] / spread, dx, dy
+    at = {(dx, dy): miss for miss, dx, dy in misses(64, ((x, y) for y in range(0, 42) for x in range(-41, 42) if x * x + y * y > 80))}
+    dips = sorted((miss, x, y) for (x, y), miss in at.items()
+                  if all(at.get((x + i, y + j), 9) >= miss for i in (-1, 0, 1) for j in (-1, 0, 1)))[:16]
+    fine = []
+    for _, x, y in dips:
+        near = ((3 * x + i, 3 * y + j) for i in range(-3, 4) for j in range(-3, 4))
+        miss, dx, dy = min(misses(192, near))
+        fine.append((miss, dx / 192, dy / 192))
+    best = None
+    for n, (m1, ax, ay) in enumerate(fine):
+        for m2, bx, by in fine[n + 1:]:
+            area, xs, ys = ax * by - ay * bx, (0, ax, bx, ax + bx), (0, ay, by, ay + by)
+            if abs(area) < .03 or max(max(xs) - min(xs), max(ys) - min(ys)) > .93:
+                continue
+            cost = max(m1, m2) + abs(area) * .15
+            if max(m1, m2) < 1 and (best is None or cost < best[0]):
+                best = cost, (ax, ay, bx, by) if area > 0 else (bx, by, ax, ay)
+    if not best:
+        return None
+    ax, ay, bx, by = best[1]
+    left, top = (.5 - (ax + bx) * .53, .5 - (ay + by) * .53)
+    soft, full = 24, 408
+    piece = tile.transform((full, full), Image.AFFINE, (ax, bx, left * 384, ay, by, top * 384), Image.BICUBIC)
+    # Fade in from what follows the last row and column, so the joins meet.
+    fade = Image.linear_gradient("L").resize((full, soft))
+    piece.paste(Image.composite(piece.crop((0, 0, full, soft)), piece.crop((0, 384, full, full)), fade), (0, 0))
+    fade = Image.linear_gradient("L").rotate(90).resize((soft, full))
+    piece.paste(Image.composite(piece.crop((0, 0, soft, full)), piece.crop((384, 0, full, full)), fade), (0, 0))
+    area = ax * by - ay * bx
+    return piece.crop((0, 0, 384, 384)), [round(v / area, 4) for v in (by, -bx, -ay, ax)]
+
+
+def _tile(square, title, label):
+    """The fabric for the Car Studio: the photo with uneven light taken out, so
+    that it can repeat across a seat. Returns it with its average colour, and the
+    matrix of one repeat when the pattern is a regular one."""
+    tile = square.resize((384, 384), Image.LANCZOS)
+    mean = tile.resize((1, 1), Image.BOX).getpixel((0, 0))
+    if title not in PRINTED:
+        # Blur with mirrored edges, then move every area to the average colour.
+        wide = Image.new("RGB", (768, 768))
+        for x, y, turned in ((192, 192, tile), (-192, 192, tile.transpose(Image.FLIP_LEFT_RIGHT)), (576, 192, tile.transpose(Image.FLIP_LEFT_RIGHT))):
+            wide.paste(turned, (x, y))
+        middle = wide.crop((0, 192, 768, 576)).transpose(Image.FLIP_TOP_BOTTOM)
+        wide.paste(middle, (0, -192))
+        wide.paste(middle, (0, 576))
+        light = wide.filter(ImageFilter.GaussianBlur(56)).crop((192, 192, 576, 576))
+        tile = Image.merge("RGB", [
+            Image.frombytes("L", t.size, bytes(min(255, round(a * m / max(b, 1))) for a, b in zip(t.tobytes(), l.tobytes())))
+            for t, l, m in zip(tile.split(), light.split(), mean)])
+    regular = title in ("Matting", "Embroidered Leatherette") or re.search("quilted|perforated|punch", label, re.I)
+    tile, repeat = regular and _repeat(tile) or (tile, None)
+    return tile, {"hex": "#%02x%02x%02x" % mean, **({"repeat": repeat} if repeat else {})}
+
+
+def shades(ranges, manifest, pages_of, path_of, out, tiles):
+    """Save a small square and a Car Studio tile of every photo, and return the
+    list for the pages."""
     out.mkdir(parents=True)
+    tiles.mkdir(parents=True)
     groups = {family: [] for family in FAMILIES}
     for title, items in ranges.items():
         home = next(m for m in manifest if m["slug"] != "full-range" and any(s["name"] == title for s in m["sections"]))
@@ -57,10 +132,13 @@ def shades(ranges, manifest, pages_of, path_of, out):
             with Image.open(path) as photo:
                 side = min(photo.size)
                 left, top = (photo.width - side) // 2, (photo.height - side) // 2
-                photo.convert("RGB").crop((left, top, left + side, top + side)).resize((300, 300), Image.LANCZOS).save(out / file, quality=74, method=6)
+                square = photo.convert("RGB").crop((left, top, left + side, top + side))
+            square.resize((300, 300), Image.LANCZOS).save(out / file, quality=74, method=6)
+            tile, look = _tile(square, title, f'{item["code"]} {item["name"]}')
+            tile.save(tiles / file, quality=80, method=6)
             groups[_family(item["name"] or item["code"], rgb)].append({
                 "file": file, "code": item["code"], "name": item["name"], "range": title, "slug": home["slug"],
-                "page": page[id(item)], "light": round(sum(rgb) / 3)})
+                "page": page[id(item)], "light": round(sum(rgb) / 3), **look})
     for family, members in groups.items():
         members.sort(key=lambda s: int(s["file"][:3]) * .618034 % 1)
         for n, shade in enumerate(members):

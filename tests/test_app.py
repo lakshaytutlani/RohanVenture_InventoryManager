@@ -1,7 +1,9 @@
 import io
+import json
 import os
 import re
 import sys
+from pathlib import Path
 
 sys.path.insert(0, os.path.abspath(os.path.join(os.path.dirname(__file__), "..")))
 
@@ -471,6 +473,22 @@ def test_car_studio_has_a_cabin_for_every_car(anon_client):
         assert photo in seams
         for name in (f"{photo}.webp", f"{photo}-mask.webp"):
             assert anon_client.get(f"/static/studio/cabins/{name}").status_code == 200
+
+
+def test_car_studio_lists_every_fabric_with_its_photo(anon_client):
+    page = anon_client.get("/studio").get_data(as_text=True)
+    fabrics = json.loads(re.search(r'id="fabrics"[^>]*>(.*?)</script>', page, re.S).group(1))
+    assert len(fabrics) == len(flask_app_module.SHADES["shades"]) > 150
+    ids = {f"{f['range']}/{f['code']}" for f in fabrics}
+    assert len(ids) == len(fabrics)
+    for f in fabrics:
+        assert re.fullmatch(r"#[0-9a-f]{6}", f["hex"])
+        for folder in ("tiles", "shades"):
+            assert (Path(flask_app_module.app.static_folder) / "catalogues" / "web" / folder / f["file"]).is_file()
+    # The ready themes must name fabrics that still exist.
+    themes = anon_client.get("/static/studio/studio.js").get_data(as_text=True).split("const PRESETS")[1].split("const DEFAULT")[0]
+    used = re.findall(r'(?:seat|side|roof|floor): "([^"]+)"', themes)
+    assert len(used) == 16 and set(used) <= ids
 
 
 def test_car_studio_3d_files_are_there_and_versioned(anon_client):

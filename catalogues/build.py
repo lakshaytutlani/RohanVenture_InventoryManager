@@ -407,7 +407,7 @@ def main():
         with ThreadPoolExecutor(3) as pool:
             manifest = list(pool.map(lambda entry: build(entry, ranges, tmp), CATALOGUES))
         website.pictures(photo_path("website", ranges), tmp / "car-matting-art.jpg", tmp / "web" / "art")
-        shades = website.shades(ranges, manifest, pages_of, lambda item: url2pathname(urlparse(item["image"]).path), tmp / "web" / "shades")
+        shades = website.shades(ranges, manifest, pages_of, lambda item: url2pathname(urlparse(item["image"]).path), tmp / "web" / "shades", tmp / "web" / "tiles")
         (tmp / "web" / "shades.json").write_text(json.dumps({"families": website.FAMILIES, "shades": shades}), encoding="utf-8")
         # Only replace the published files once every catalogue has built.
         OUT.mkdir(parents=True, exist_ok=True)

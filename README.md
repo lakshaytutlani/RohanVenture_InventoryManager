@@ -247,7 +247,10 @@ time.
 last look is saved in the visitor's own browser; nothing is sent to the server.
 
 - `static/studio/studio.js`: cars, colours, designs and ready themes. Add one line to add a car.
-- `static/studio/cabin.js`: recolours the cabin photo. Used for cars without a 3D
+- The fabrics come from `catalogues/photos/`. Rebuilding the catalogues also updates the list
+  (`shades.json`) and the pictures laid on the seats, roof and mats (`static/catalogues/web/tiles/`).
+  Ready themes name fabrics as "range/code", so update `PRESETS` in `studio.js` if one is renamed.
+- `static/studio/cabin.js`: puts the fabric on the cabin photo. Used for cars without a 3D
   cabin, and as the fallback where a phone cannot draw 3D.
 - `static/studio/cabin3d.js`, `creta.glb`, `grain.webp`: a 3D cabin for the Creta, switched off for
   now (`MODELS_3D` in `studio.js`). The first two

@@ -34,6 +34,8 @@
     .summary dt { font-size: 13px; color: var(--muted); }
     .summary dd { margin: 2px 0 0; font-weight: 600; line-height: 1.35; }
     .summary dd i { display: inline-block; width: 14px; height: 14px; margin-right: 8px; border-radius: 50%; vertical-align: -2px; box-shadow: 0 0 0 1px #6a6a74; }
+    .summary dd i.photo { width: 34px; height: 34px; float: left; margin: 3px 10px 0 0; border-radius: 7px; }
+    .summary dd a { display: block; font-size: 13px; font-weight: 400; color: var(--muted); }
     .summary dd span { display: block; font-size: 13px; font-weight: 400; color: var(--muted); font-variant-numeric: tabular-nums; }
     .note { margin-top: 16px; font-size: 14px; color: var(--muted); }
 
@@ -46,7 +48,8 @@
     .panel button { font: inherit; color: var(--text); cursor: pointer; }
     .preset, .design { min-height: 48px; padding: 8px; border: 1.5px solid var(--line); border-radius: 12px; background: var(--raised); text-align: left; line-height: 1.25; }
     .panel .preset, .panel .design, .panel .chip { font-size: 14px; font-weight: 600; }
-    .preset i { display: block; height: 30px; margin-bottom: 8px; border-radius: 6px; box-shadow: inset 0 0 0 1px rgba(255, 255, 255, .14); }
+    .preset u { flex: 1; background-size: cover; }
+    .preset i { display: flex; overflow: hidden; height: 30px; margin-bottom: 8px; border-radius: 6px; box-shadow: inset 0 0 0 1px rgba(255, 255, 255, .14); }
     .design { display: flex; align-items: center; gap: 10px; }
     .preset:hover, .design:hover, .chip:hover { border-color: #6a6a74; }
     .panel [aria-pressed="true"] { border-color: var(--gold); box-shadow: 0 0 0 1px var(--gold); }
@@ -61,8 +64,15 @@
     .panel .tabs button[aria-selected="true"] { background: var(--gold); color: var(--on-gold); }
     .colours .top { display: flex; justify-content: space-between; gap: 12px; }
     .colours .chosen { font-size: 15px; color: var(--muted); }
-    .range { margin: 12px 0 8px; font-size: 14px; color: var(--muted); }
-    .range:first-of-type { margin-top: 0; }
+    .group[hidden], .pick-range[hidden] { display: none; }
+    .pick-range { display: block; margin-bottom: 12px; font-size: 14px; color: var(--muted); }
+    .pick-range select { margin-top: 6px; }
+    .fabrics { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 12px 10px; max-height: 372px; overflow-y: auto; padding: 3px; margin: -3px; scrollbar-width: thin; scrollbar-color: #6a6a74 transparent; }
+    .panel .fabric { padding: 0; border: 0; background: none; font-size: 13px; line-height: 1.25; text-align: left; overflow-wrap: anywhere; }
+    .fabric img { display: block; width: 100%; height: auto; aspect-ratio: 1; margin-bottom: 5px; border-radius: 10px; box-shadow: inset 0 0 0 1px #4a4a54; }
+    .panel .fabric[aria-pressed="true"] { box-shadow: none; color: var(--gold); font-weight: 700; }
+    .fabric[aria-pressed="true"] img { box-shadow: 0 0 0 3px var(--gold); }
+    .hint { margin: 0 0 12px; font-size: 14px; color: var(--muted); }
     .swatches { display: grid; grid-template-columns: repeat(6, 1fr); gap: 10px; }
     .panel .swatch { height: 46px; padding: 0; border: 1.5px solid #4a4a54; border-radius: 10px; background: var(--c); }
     .panel .swatch[aria-pressed="true"] { border-color: var(--bg); box-shadow: 0 0 0 2.5px var(--gold); }
@@ -105,7 +115,7 @@
     <div class="stage">
       <div class="view">
         <div id="cabin" data-base="{{ url_for('static', filename='studio/cabins/') }}"></div>
-        <div id="cabin3d" data-on="false" data-base="{{ url_for('static', filename='studio/') }}" data-viewer="{{ url_for('static', filename='studio/cabin3d.js') }}?v={{ version3d }}" data-version="?v={{ version3d }}"></div>
+        <div id="cabin3d" data-on="false" data-base="{{ url_for('static', filename='studio/') }}" data-viewer="{{ url_for('static', filename='studio/cabin3d.js') }}?v={{ version }}" data-version="?v={{ version }}"></div>
         <div class="pill" id="loading" role="status" hidden>Loading 3D cabin…</div>
         <div class="pill" id="hint" hidden>Drag to look around</div>
         <div class="views" id="views" role="group" aria-label="Camera view" hidden></div>
@@ -120,7 +130,7 @@
 
     <div class="panel">
       <h1>Car Studio</h1>
-      <p>Tap the seats, roof or mats in the picture, then pick a colour.</p>
+      <p>Tap the seats, roof or mats in the picture, then pick a fabric. Every one is a photo of our real material.</p>
       <noscript><p>Please turn on JavaScript to use the Car Studio.</p></noscript>
 
       <div class="group"><label class="label" for="car">Your car</label><select id="car"></select></div>
@@ -132,33 +142,38 @@
         {% endfor %}
       </div>
 
-      {% macro colours(part, title) %}
-      <div class="group colours" data-part="{{ part }}" role="group" aria-labelledby="{{ part }}-title">
+      {% macro colours(part, title, cloth=true) %}
+      <div class="group colours" data-part="{{ part }}"{% if cloth %} data-cloth="1"{% endif %} role="group" aria-labelledby="{{ part }}-title">
         <div class="top"><h3 id="{{ part }}-title">{{ title }}</h3><span class="chosen"></span></div>
-        {% if part == 'seat' %}<p class="range">Mayur Nappa 2.0, from our stock range</p>
-        <div class="swatches" data-range="nappa"></div>
-        <p class="range">Other colours</p>{% endif %}
+        {% if cloth %}
+        <label class="pick-range">Material range<select></select></label>
+        {% if part == 'seat' %}<p class="hint" id="own-pattern" hidden>This fabric has its own pattern, so it looks best with Solid Classic or Dual-Tone Sport.</p>{% endif %}
+        <div class="fabrics"></div>
+        {% else %}
         <div class="swatches"></div>
-        <div class="custom"><span>Your own colour</span><input type="color" aria-label="{{ title }}, pick any"><input type="text" maxlength="7" spellcheck="false" autocomplete="off" aria-label="{{ title }}, hex code"></div>
+        {% endif %}
+        <div class="custom"><span>{{ 'Or try any colour' if cloth else 'Your own colour' }}</span><input type="color" aria-label="{{ title }}, pick any"><input type="text" maxlength="7" spellcheck="false" autocomplete="off" aria-label="{{ title }}, hex code"></div>
       </div>
       {% endmacro %}
 
       <div role="tabpanel" id="zone-seats" aria-labelledby="tab-seats">
         <div class="group"><h3 id="designs-title">Seat cover design</h3><div class="designs" id="designs" role="group" aria-labelledby="designs-title"></div></div>
-        {{ colours('seat', 'Seat colour') }}
-        {{ colours('accent', 'Stitching') }}
+        {{ colours('seat', 'Seat fabric') }}
+        {{ colours('side', 'Side panel fabric') }}
+        {{ colours('accent', 'Stitching', false) }}
       </div>
-      <div role="tabpanel" id="zone-roof" aria-labelledby="tab-roof" hidden>{{ colours('roof', 'Roof colour') }}</div>
+      <div role="tabpanel" id="zone-roof" aria-labelledby="tab-roof" hidden>{{ colours('roof', 'Roof fabric') }}</div>
       <div role="tabpanel" id="zone-floor" aria-labelledby="tab-floor" hidden>
-        {{ colours('floor', 'Mat colour') }}
-        <div class="group"><h3 id="textures-title">Mat texture</h3><div class="chips" id="textures" role="group" aria-labelledby="textures-title"></div></div>
+        {{ colours('floor', 'Mat material') }}
+        <div class="group" id="texture-group"><h3 id="textures-title">Mat texture</h3><div class="chips" id="textures" role="group" aria-labelledby="textures-title"></div></div>
       </div>
 
       <button class="button quiet reset" type="button" id="reset">Reset to Default</button>
     </div>
   </main>
 
-  <script src="{{ url_for('static', filename='studio/cabin.js') }}"></script>
-  <script src="{{ url_for('static', filename='studio/studio.js') }}"></script>
+  <script type="application/json" id="fabrics" data-base="{{ url_for('static', filename='catalogues/web/') }}">{{ shades|tojson }}</script>
+  <script src="{{ url_for('static', filename='studio/cabin.js') }}?v={{ version }}"></script>
+  <script src="{{ url_for('static', filename='studio/studio.js') }}?v={{ version }}"></script>
 </body>
 </html>
