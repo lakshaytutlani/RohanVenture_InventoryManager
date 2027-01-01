@@ -9,7 +9,7 @@ const CARS = {
   Mahindra: [["XUV700", "suv7", "SUV, up to 7 seats"], ["Scorpio-N", "suv7", "SUV, up to 7 seats"], ["Thar", "offroad", "Off-roader, 4 seats"]],
 };
 
-const MODELS_3D = { "Hyundai Creta": "creta.glb" };
+const MODELS_3D = {}; // switched off for now; "Hyundai Creta": "creta.glb" turns it back on
 const VIEWS = { front: "Front", close: "Close-up", rear: "Back", mats: "Mats", dash: "Dashboard" };
 const ZONE_VIEW = { seats: "front", roof: "roof", floor: "mats" };
 
