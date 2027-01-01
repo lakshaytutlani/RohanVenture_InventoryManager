@@ -48,6 +48,8 @@ USES = "For seat covers, sofas, chairs and bags."
 
 # Folder name in photos/ (without its number): (reference, features)
 RANGES = {
+    "Phoenix": ("", ["0.8 mm thickness", "Sakka quality"] + SAFE),
+    "Smooth Leather": ("", ["1.5 mm+ thickness", "Soft touch", "Pen proof", "Scratch proof"]),
     "Mayur 0.8": ("RF-1", PROOF),
     "Mayur Nappa 2.0": ("", SAFE),
     "Mayur Sakka 0.8": ("", ["0.8 mm thickness"] + SAFE),
@@ -67,8 +69,10 @@ RANGES = {
     "Turkish Print Suede": ("", ["Furnishing", "Heavy GSM", "Imported"]),
 }
 
-# A line across the range's pages saying which makes the material is original to.
+# A highlighted line on the range's pages, such as the makes it is original to.
 ORIGINAL = {
+    "Phoenix": "Our best-selling material",
+    "Smooth Leather": "Our most premium material",
     "Mayur Sakka Pro 0.9": "Original OEM material of Maruti",
     "Mayur Turkish Leather": "Original material of BMW, Audi and Mercedes",
     "Bus Fabric": "Original fabric of Volvo, Eicher and other bus brands",
@@ -77,6 +81,8 @@ ORIGINAL = {
 # slug, title, description, ranges (None = all). Covers: cover_photos.py
 CATALOGUES = [
     ("full-range", "Full Range", "Materials for seat covers, sofas, chairs, bags and more.", None),
+    ("phoenix", "Phoenix", "Our best seller. Top Sakka quality, 0.8 mm thick, in 20 colours.", ["Phoenix"]),
+    ("smooth-leather", "Smooth Leather", "Our most premium material. 1.5 mm+ thick, soft touch, pen and scratch proof.", ["Smooth Leather"]),
     ("mayur-08", "Mayur 0.8", f"27 colours in a grained leather finish. {USES}", ["Mayur 0.8"]),
     ("mayur-nappa-2", "Mayur Nappa 2.0", f"Soft creased nappa in 11 colours. {USES}", ["Mayur Nappa 2.0"]),
     ("mayur-sakka-08", "Mayur Sakka 0.8", f"Smooth 0.8 mm finish in 11 colours. {USES}", ["Mayur Sakka 0.8"]),

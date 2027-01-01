@@ -15,10 +15,10 @@ WORDS = [
     (r"black", "Black"),
     (r"potato pink|dusty pink|beige|cream|ivory|white|camel beige", "Cream and beige"),
     (r"charcoal|gr[ea]y|slaty|silver|mouse", "Grey"),
-    (r"^red|cherry|ruby|maroon|pink|bright red|\bred$", "Red and pink"),
-    (r"^(royal |dark )?blue", "Blue"),
-    (r"yellow|orange|^green", "Yellow, orange and green"),
-    (r"tan|coffee|brown|camel|khaki|rust|golden", "Tan and brown"),
+    (r"^red|coral|wine|cherry|ruby|maroon|pink|bright red|\bred$", "Red and pink"),
+    (r"^(royal |dark |aqua )?blue|teal|turquoise", "Blue"),
+    (r"yellow|orange|mustard|^(sage |olive )?green", "Yellow, orange and green"),
+    (r"tan|taupe|coffee|brown|camel|khaki|rust|golden", "Tan and brown"),
 ]
 
 

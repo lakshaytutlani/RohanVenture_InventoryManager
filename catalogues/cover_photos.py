@@ -221,6 +221,12 @@ def cover(slug, photo_of):
     e, h, s, pn, v = "Embroidered Leatherette", "Polynova Sherpa", "Stanley", "Polynova Sakka", "Velvet"
     if slug == "full-range":
         photo = _open("studio-1.jpg")
+    elif slug == "phoenix":
+        ph = "Phoenix"
+        photo = ImageOps.mirror(lounge((44, 36, 58), c(ph, "19"), c(ph, "18"), c(ph, "10"), c(ph, "3")))
+    elif slug == "smooth-leather":
+        sl = "Smooth Leather"
+        photo = lounge((34, 40, 38), c(sl, "3P"), c(sl, "18"), c(sl, "2"), c(sl, "11"))
     elif slug == "mayur-08":
         photo = _open("studio-2.jpg")
     elif slug == "mayur-nappa-2":

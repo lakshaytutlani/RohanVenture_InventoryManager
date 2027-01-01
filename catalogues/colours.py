@@ -44,6 +44,26 @@ SPECIAL = {
 }
 # Used exactly as photographed: whole ranges, or single shades.
 KEEP = {"Stanley", ("Mayur Nappa 2.0", "8"), ("Polynova Sakka", "N-13"), ("Polynova Sherpa", "Light Coffee")}
+# Only the light is evened out; the colour stays as photographed.
+AS_SHOT = {"Smooth Leather", "Phoenix"}
+# Part of the photo to use (left, top, right, bottom), to leave out shadows and
+# whatever else is in the picture.
+CROP = {("Smooth Leather", code): box for code, box in {
+    "1": (.02, .2, .98, .97), "2": (.05, .18, .98, .98), "3": (.02, .05, .98, .97), "3P": (.02, .03, .98, .98),
+    "4": (.03, .04, .98, .98), "6": (.02, .1, .98, .98), "7": (.02, .02, .98, .96), "8": (.1, .02, .95, .98),
+    "9": (.28, .02, .95, .98), "10": (.02, .06, .98, .96), "11": (.02, .07, .98, .9), "12": (.02, .05, .98, .9),
+    "13": (.02, .02, .95, .98), "16": (.08, .02, .95, .96), "17": (.02, .05, .96, .98), "18": (.1, .02, .96, .9),
+    "19": (.02, .02, .8, .9)}.items()}
+CROP.update({("Phoenix", code): box for code, box in {
+    "1": (.02, .1, .53, .95), "2": (.02, .03, .9, .95), "6": (.02, .28, .98, .98), "9": (.2, .08, .95, .76),
+    "10": (.02, .18, .98, .98), "11": (.02, .15, .98, .94), "13": (.05, .05, .9, .95), "15": (.38, .1, .98, .95),
+    "16": (.02, .03, .95, .96), "17": (.02, .05, .7, .98), "20": (.03, .2, .95, .95)}.items()})
+# Where a shiny material shows its real colour: the part of the photo with the
+# least shop light on it. Shades not listed use the middle of the photo.
+SHADE = {("Phoenix", code): box for code, box in {
+    "1": (.05, .75, .5, .92), "2": (.05, .55, .8, .85), "3": (.1, .6, .9, .92), "5": (.1, .78, .9, .93), "8": (.3, .6, .9, .9),
+    "9": (.25, .68, .8, .84), "10": (.1, .5, .9, .9), "12": (.1, .55, .9, .85), "13": (.2, .8, .8, .93),
+    "15": (.05, .78, .3, .93), "17": (.1, .5, .65, .85), "18": (.1, .4, .9, .9), "19": (.1, .7, .6, .93), "20": (.15, .74, .8, .9)}.items()}
 PATTERNED = {"Embroidered Leatherette", "BMD Car Fabric", "Bus Fabric", "Velvet", "Turkish Print Suede"}
 
 
@@ -138,11 +158,21 @@ def correct(path):
         return None
     with Image.open(path) as image:
         photo = ImageOps.exif_transpose(image).convert("RGB")
+    shade = average(photo.crop([round(v * side) for v, side in zip(SHADE.get((title, code), (.2, .2, .8, .8)), photo.size * 2)]))
+    if (title, code) in CROP:
+        photo = photo.crop([round(v * side) for v, side in zip(CROP[title, code], photo.size * 2)])
     if min(photo.size) < 700:
         k = 700 / min(photo.size)
         photo = photo.resize((round(photo.width * k), round(photo.height * k)), Image.LANCZOS)
     if title in PATTERNED and not (title == "Velvet" and name.endswith("Plain")) and not (title == "BMD Car Fabric" and name in ("Khaki Plain", "Charcoal Plain")):
         result = patterned(photo, title, code, name)
+    elif title in AS_SHOT:
+        if (title, code) not in SHADE:
+            w, h = photo.size
+            shade = average(photo.crop((w // 5, h // 5, w * 4 // 5, h * 4 // 5)))
+        if max(shade) < 70 and max(shade) - min(shade) < 10:  # a black with the camera's tint
+            shade = [sum(shade) / 3] * 3
+        result = plain(photo, shade)
     elif title in ("Velvet", "BMD Car Fabric"):
         result = plain(photo, neutral(average(photo)))
     else:

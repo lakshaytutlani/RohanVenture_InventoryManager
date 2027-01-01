@@ -1,75 +1,83 @@
 [
   {
     "slug": "full-range",
-    "version": "9a401a49f6",
+    "version": "2b5de15b82",
     "sections": [
       {
-        "name": "Mayur 0.8",
+        "name": "Phoenix",
         "page": 3
       },
       {
-        "name": "Mayur Nappa 2.0",
+        "name": "Smooth Leather",
         "page": 5
       },
       {
-        "name": "Mayur Sakka 0.8",
-        "page": 6
-      },
-      {
-        "name": "Mayur Sakka Pro 0.9",
+        "name": "Mayur 0.8",
         "page": 7
       },
       {
-        "name": "Mayur Kabbo 0.95",
-        "page": 8
-      },
-      {
-        "name": "Mayur Turkish Leather",
+        "name": "Mayur Nappa 2.0",
         "page": 9
       },
       {
-        "name": "Polynova Sakka",
+        "name": "Mayur Sakka 0.8",
         "page": 10
       },
       {
-        "name": "Stanley",
+        "name": "Mayur Sakka Pro 0.9",
         "page": 11
       },
       {
-        "name": "Coventry",
+        "name": "Mayur Kabbo 0.95",
         "page": 12
       },
       {
-        "name": "Polynova Sherpa",
+        "name": "Mayur Turkish Leather",
         "page": 13
       },
       {
-        "name": "Matting",
+        "name": "Polynova Sakka",
         "page": 14
       },
       {
-        "name": "Embroidered Leatherette",
+        "name": "Stanley",
         "page": 15
       },
       {
-        "name": "Auto Roof Fabric",
+        "name": "Coventry",
+        "page": 16
+      },
+      {
+        "name": "Polynova Sherpa",
         "page": 17
       },
       {
-        "name": "BMD Car Fabric",
+        "name": "Matting",
         "page": 18
       },
       {
-        "name": "Bus Fabric",
+        "name": "Embroidered Leatherette",
         "page": 19
       },
       {
-        "name": "Velvet",
+        "name": "Auto Roof Fabric",
         "page": 21
       },
       {
-        "name": "Turkish Print Suede",
+        "name": "BMD Car Fabric",
         "page": 22
+      },
+      {
+        "name": "Bus Fabric",
+        "page": 23
+      },
+      {
+        "name": "Velvet",
+        "page": 25
+      },
+      {
+        "name": "Turkish Print Suede",
+        "page": 26
       }
     ],
     "page_width": 1323,
@@ -78,8 +86,44 @@
     "description": "Materials for seat covers, sofas, chairs, bags and more.",
     "file": "rohan-fabrics-full-range.pdf",
     "cover": "full-range.jpg",
-    "pages": 23,
-    "size_mb": 17.6
+    "pages": 27,
+    "size_mb": 19.8
+  },
+  {
+    "slug": "phoenix",
+    "version": "8ac269b8da",
+    "sections": [
+      {
+        "name": "Phoenix",
+        "page": 2
+      }
+    ],
+    "page_width": 1323,
+    "page_height": 1871,
+    "title": "Phoenix",
+    "description": "Our best seller. Top Sakka quality, 0.8 mm thick, in 20 colours.",
+    "file": "rohan-fabrics-phoenix.pdf",
+    "cover": "phoenix.jpg",
+    "pages": 4,
+    "size_mb": 1.9
+  },
+  {
+    "slug": "smooth-leather",
+    "version": "be09af1732",
+    "sections": [
+      {
+        "name": "Smooth Leather",
+        "page": 2
+      }
+    ],
+    "page_width": 1323,
+    "page_height": 1871,
+    "title": "Smooth Leather",
+    "description": "Our most premium material. 1.5 mm+ thick, soft touch, pen and scratch proof.",
+    "file": "rohan-fabrics-smooth-leather.pdf",
+    "cover": "smooth-leather.jpg",
+    "pages": 4,
+    "size_mb": 1.6
   },
   {
     "slug": "mayur-08",
